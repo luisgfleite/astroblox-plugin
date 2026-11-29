@@ -44,7 +44,7 @@ var require_code = __commonJS({
     };
     exports._CodeOrName = _CodeOrName;
     exports.IDENTIFIER = /^[a-z$_][a-z$_0-9]*$/i;
-    var Name = class extends _CodeOrName {
+    var Name2 = class extends _CodeOrName {
       constructor(s) {
         super();
         if (!exports.IDENTIFIER.test(s))
@@ -61,7 +61,7 @@ var require_code = __commonJS({
         return { [this.str]: 1 };
       }
     };
-    exports.Name = Name;
+    exports.Name = Name2;
     var _Code = class extends _CodeOrName {
       constructor(code) {
         super();
@@ -83,7 +83,7 @@ var require_code = __commonJS({
       get names() {
         var _a3;
         return (_a3 = this._names) !== null && _a3 !== void 0 ? _a3 : this._names = this._items.reduce((names, c) => {
-          if (c instanceof Name)
+          if (c instanceof Name2)
             names[c.str] = (names[c.str] || 0) + 1;
           return names;
         }, {});
@@ -117,7 +117,7 @@ var require_code = __commonJS({
     function addCodeArg(code, arg) {
       if (arg instanceof _Code)
         code.push(...arg._items);
-      else if (arg instanceof Name)
+      else if (arg instanceof Name2)
         code.push(arg);
       else
         code.push(interpolate(arg));
@@ -143,7 +143,7 @@ var require_code = __commonJS({
       if (a === '""')
         return b;
       if (typeof a == "string") {
-        if (b instanceof Name || a[a.length - 1] !== '"')
+        if (b instanceof Name2 || a[a.length - 1] !== '"')
           return;
         if (typeof b != "string")
           return `${a.slice(0, -1)}${b}"`;
@@ -151,7 +151,7 @@ var require_code = __commonJS({
           return a.slice(0, -1) + b.slice(1);
         return;
       }
-      if (typeof b == "string" && b[0] === '"' && !(a instanceof Name))
+      if (typeof b == "string" && b[0] === '"' && !(a instanceof Name2))
         return `"${a}${b.slice(1)}`;
       return;
     }
@@ -26358,13 +26358,13 @@ function _promise(Class2, innerType) {
 }
 // @__NO_SIDE_EFFECTS__
 function _custom(Class2, fn, _params) {
-  const norm = normalizeParams(_params);
-  norm.abort ?? (norm.abort = true);
+  const norm2 = normalizeParams(_params);
+  norm2.abort ?? (norm2.abort = true);
   const schema = new Class2({
     type: "custom",
     check: "custom",
     fn,
-    ...norm
+    ...norm2
   });
   return schema;
 }
@@ -36662,6 +36662,1150 @@ var StdioServerTransport = class {
   }
 };
 
+// packages/shared/src/common.ts
+var Hex = external_exports.string().regex(/^#[0-9a-fA-F]{6}$/, "color must be #RRGGBB");
+var NumberRange = external_exports.tuple([external_exports.number(), external_exports.number()]).refine(([min, max]) => min <= max, "NumberRange min must be <= max");
+var UDim = external_exports.tuple([external_exports.number(), external_exports.number()]);
+var UDim2 = external_exports.tuple([external_exports.number(), external_exports.number(), external_exports.number(), external_exports.number()]);
+var Vector2 = external_exports.tuple([external_exports.number(), external_exports.number()]);
+var Vector3 = external_exports.tuple([external_exports.number(), external_exports.number(), external_exports.number()]);
+function isValidSequence(keys) {
+  if (keys.length < 2) return false;
+  if (keys[0].t !== 0 || keys[keys.length - 1].t !== 1) return false;
+  for (let i = 1; i < keys.length; i++) {
+    if (keys[i].t < keys[i - 1].t) return false;
+  }
+  return true;
+}
+var SEQ_MSG = "sequence keys must be sorted by t, starting at t=0 and ending at t=1";
+var NumberSequence = external_exports.array(
+  external_exports.object({
+    t: external_exports.number().min(0).max(1),
+    v: external_exports.number(),
+    e: external_exports.number().min(0).optional()
+  })
+).min(2).max(20).refine(isValidSequence, SEQ_MSG);
+var ColorSequence = external_exports.array(external_exports.object({ t: external_exports.number().min(0).max(1), c: Hex })).min(2).max(20).refine(isValidSequence, SEQ_MSG);
+var AspectRatio = external_exports.enum(["1:1", "4:3", "3:4", "16:9", "9:16"]);
+var TextureSpec = external_exports.object({
+  id: external_exports.string().regex(/^[a-z0-9_]+$/, "texture id must be snake_case").max(40),
+  purpose: external_exports.string().max(200),
+  prompt: external_exports.string().min(10).max(2e3),
+  aspect: AspectRatio.default("1:1"),
+  transparent: external_exports.boolean().default(true),
+  /**
+   * GUI only: draw the art in grayscale so the game can recolor it with ImageColor3
+   * (backgrounds, panels, buttons). Set false for full-color art such as item icons.
+   */
+  colorable: external_exports.boolean().optional()
+});
+var InstanceName = external_exports.string().regex(/^[A-Za-z][A-Za-z0-9_]*$/, "name must start with a letter and contain only letters, digits, _").max(40);
+function checkTextureRefs(ctx, textures, refs, isBuiltin = () => false) {
+  const ids = /* @__PURE__ */ new Set();
+  textures.forEach((t, i) => {
+    if (ids.has(t.id)) ctx.addIssue({ code: "custom", message: `duplicate texture id "${t.id}"`, path: ["textures", i, "id"] });
+    ids.add(t.id);
+  });
+  for (const ref of refs) {
+    if (!ids.has(ref.id) && !isBuiltin(ref.id)) {
+      ctx.addIssue({ code: "custom", message: `unknown texture id "${ref.id}" (declare it in "textures" or use a lib_ texture)`, path: ref.path });
+    }
+  }
+}
+
+// packages/shared/src/gui.ts
+var GuiFont = external_exports.enum([
+  "FredokaOne",
+  "LuckiestGuy",
+  "Cartoon",
+  "DenkOne",
+  "Bangers",
+  "PermanentMarker",
+  "Nunito",
+  "GothamBold",
+  "GothamMedium",
+  "GothamBlack",
+  "Montserrat",
+  "Ubuntu",
+  "SourceSansBold",
+  "Creepster",
+  "SpecialElite",
+  "GrenzeGotisch",
+  "Fondamento",
+  "Merriweather",
+  "Garamond",
+  "Antique",
+  "Michroma",
+  "SciFi",
+  "Sarpanch",
+  "Jura",
+  "TitilliumWeb",
+  "Arcade",
+  "RobotoMono",
+  "Highway",
+  "Oswald",
+  "RobotoCondensed"
+]);
+var GuiStyle = external_exports.enum(["cartoon", "anime", "horror", "fantasy", "scifi", "modern", "retro", "sport"]);
+var GuiAudience = external_exports.enum(["kids", "teen", "adult"]);
+var GUI_STYLE_FONTS = {
+  cartoon: { title: ["FredokaOne", "LuckiestGuy", "Cartoon", "DenkOne"], body: ["FredokaOne", "Nunito", "Cartoon", "GothamBold"] },
+  anime: { title: ["Bangers", "LuckiestGuy", "DenkOne", "PermanentMarker"], body: ["GothamBold", "Nunito", "Montserrat"] },
+  horror: { title: ["Creepster", "SpecialElite", "GrenzeGotisch"], body: ["SpecialElite", "Merriweather", "GothamMedium"] },
+  fantasy: { title: ["Fondamento", "GrenzeGotisch", "Merriweather", "Antique"], body: ["Merriweather", "Garamond", "Nunito"] },
+  scifi: { title: ["Michroma", "SciFi", "Sarpanch", "Jura"], body: ["Jura", "TitilliumWeb", "GothamMedium"] },
+  modern: { title: ["Montserrat", "GothamBlack", "GothamBold", "Ubuntu"], body: ["GothamMedium", "Montserrat", "Nunito", "SourceSansBold"] },
+  retro: { title: ["Arcade", "PermanentMarker", "Highway"], body: ["RobotoMono", "GothamBold", "Arcade"] },
+  sport: { title: ["Highway", "Oswald", "TitilliumWeb", "RobotoCondensed"], body: ["TitilliumWeb", "GothamMedium", "RobotoCondensed"] }
+};
+var KIDS_TITLE_FONTS = ["FredokaOne", "LuckiestGuy", "Cartoon", "DenkOne", "Bangers"];
+var GuiTheme = external_exports.object({
+  style: GuiStyle,
+  audience: GuiAudience,
+  titleFont: GuiFont,
+  bodyFont: GuiFont,
+  palette: external_exports.object({ primary: Hex, secondary: Hex, accent: Hex, text: Hex, surface: Hex })
+});
+var GuiBackground = external_exports.object({
+  textureId: external_exports.string(),
+  tint: Hex,
+  transparency: external_exports.number().min(0).max(0.95).default(0),
+  /** Tile size in pixels; 0 stretches the image instead of tiling it. */
+  tileSize: external_exports.int().min(0).max(1024).default(160),
+  motion: external_exports.enum(["none", "scroll", "drift", "pulse", "spin"]).default("scroll"),
+  /** 1 = calm, 3 = energetic. */
+  speed: external_exports.number().min(0.1).max(4).default(1),
+  direction: Vector2.default([1, 1])
+});
+var GuiMotion = external_exports.object({
+  enter: external_exports.enum(["none", "fade", "pop", "slideUp", "slideDown", "slideLeft", "slideRight"]).default("none"),
+  /** Seconds after the screen opens. Stagger siblings by 0.04-0.1s. */
+  enterDelay: external_exports.number().min(0).max(3).default(0),
+  idle: external_exports.enum(["none", "float", "pulse", "shine", "spin", "wiggle"]).default("none"),
+  /** Buttons default to grow + squash when omitted. */
+  hover: external_exports.enum(["none", "grow", "lift", "glow"]).optional(),
+  press: external_exports.enum(["none", "squash"]).optional()
+});
+var GuiImage = external_exports.object({
+  textureId: external_exports.string(),
+  scaleType: external_exports.enum(["Stretch", "Slice", "Fit", "Crop", "Tile"]).default("Stretch"),
+  /** Rect [x0, y0, x1, y1] in image pixels, required when scaleType = Slice. */
+  sliceCenter: external_exports.tuple([external_exports.number(), external_exports.number(), external_exports.number(), external_exports.number()]).optional(),
+  /** Tint for grayscale (colorable) art. */
+  imageColor: Hex.optional(),
+  imageTransparency: external_exports.number().min(0).max(1).default(0)
+});
+var GuiText = external_exports.object({
+  value: external_exports.string().max(200),
+  color: Hex,
+  /** "title" uses theme.titleFont, "body" uses theme.bodyFont. */
+  variant: external_exports.enum(["title", "body"]).default("body"),
+  /** Optional override; must still be one of the theme style's fonts. */
+  font: GuiFont.optional(),
+  scaled: external_exports.boolean().default(true),
+  size: external_exports.int().min(6).max(100).default(24),
+  xAlign: external_exports.enum(["Left", "Center", "Right"]).default("Center"),
+  strokeColor: Hex.optional(),
+  strokeThickness: external_exports.number().min(0).max(8).default(0)
+});
+var GuiNode = external_exports.lazy(
+  () => external_exports.object({
+    className: external_exports.enum(["Frame", "TextLabel", "TextButton", "ImageLabel", "ImageButton", "ScrollingFrame"]),
+    name: InstanceName,
+    /** Semantic role so the agent can wire behavior, e.g. "close_button", "buy_button". */
+    role: external_exports.string().max(60).optional(),
+    position: UDim2.default([0, 0, 0, 0]),
+    size: UDim2,
+    anchorPoint: Vector2.default([0, 0]),
+    backgroundColor: Hex.optional(),
+    backgroundTransparency: external_exports.number().min(0).max(1).default(0),
+    zIndex: external_exports.int().min(1).max(100).default(1),
+    visible: external_exports.boolean().default(true),
+    image: GuiImage.optional(),
+    text: GuiText.optional(),
+    /** UICorner CornerRadius as UDim [scale, offset]. */
+    corner: UDim.optional(),
+    stroke: external_exports.object({ color: Hex, thickness: external_exports.number().min(0).max(20), transparency: external_exports.number().min(0).max(1).default(0) }).optional(),
+    gradient: external_exports.object({ color: ColorSequence, rotation: external_exports.number().min(-360).max(360).default(90), transparency: NumberSequence.optional() }).optional(),
+    layout: external_exports.object({
+      type: external_exports.enum(["List", "Grid"]),
+      direction: external_exports.enum(["Horizontal", "Vertical"]).default("Vertical"),
+      padding: UDim.default([0, 8]),
+      hAlign: external_exports.enum(["Left", "Center", "Right"]).default("Center"),
+      vAlign: external_exports.enum(["Top", "Center", "Bottom"]).default("Top"),
+      cellSize: UDim2.optional()
+    }).optional(),
+    /** UIPadding offsets in pixels: [top, right, bottom, left]. */
+    padding: external_exports.tuple([external_exports.number(), external_exports.number(), external_exports.number(), external_exports.number()]).optional(),
+    /** UIAspectRatioConstraint. */
+    aspectRatio: external_exports.number().positive().optional(),
+    motion: GuiMotion.optional(),
+    children: external_exports.array(GuiNode).max(40).default([])
+  })
+);
+function walk(node2, path, visit2) {
+  visit2(node2, path);
+  node2.children.forEach((c, i) => walk(c, [...path, "children", i], visit2));
+}
+var GuiBlueprint = external_exports.object({
+  kind: external_exports.literal("gui"),
+  name: InstanceName,
+  title: external_exports.string().max(80),
+  description: external_exports.string().max(600),
+  theme: GuiTheme,
+  background: GuiBackground,
+  screen: external_exports.object({ resetOnSpawn: external_exports.boolean().default(false), ignoreGuiInset: external_exports.boolean().default(false) }).default({ resetOnSpawn: false, ignoreGuiInset: false }),
+  textures: external_exports.array(TextureSpec).min(1).max(12),
+  root: GuiNode,
+  /** Behaviors the agent must script, by node name/role. */
+  interactions: external_exports.array(external_exports.object({ node: external_exports.string(), behavior: external_exports.string().max(300) })).max(20).default([]),
+  integrationNotes: external_exports.string().max(1500)
+}).superRefine((bp, ctx) => {
+  const refs = [
+    { id: bp.background.textureId, path: ["background", "textureId"] }
+  ];
+  const fonts = GUI_STYLE_FONTS[bp.theme.style];
+  const allowed = /* @__PURE__ */ new Set([...fonts.title, ...fonts.body]);
+  if (!fonts.title.includes(bp.theme.titleFont))
+    ctx.addIssue({ code: "custom", message: `titleFont must fit the "${bp.theme.style}" style: ${fonts.title.join(", ")}`, path: ["theme", "titleFont"] });
+  if (!fonts.body.includes(bp.theme.bodyFont))
+    ctx.addIssue({ code: "custom", message: `bodyFont must fit the "${bp.theme.style}" style: ${fonts.body.join(", ")}`, path: ["theme", "bodyFont"] });
+  if (bp.theme.audience === "kids" && !KIDS_TITLE_FONTS.includes(bp.theme.titleFont))
+    ctx.addIssue({ code: "custom", message: `kids games need a cartoon title font: ${KIDS_TITLE_FONTS.join(", ")}`, path: ["theme", "titleFont"] });
+  let entrances = 0;
+  walk(bp.root, ["root"], (node2, path) => {
+    if (node2.image) refs.push({ id: node2.image.textureId, path: [...path, "image", "textureId"] });
+    if (node2.text?.font && !allowed.has(node2.text.font))
+      ctx.addIssue({ code: "custom", message: `font ${node2.text.font} does not fit the "${bp.theme.style}" style`, path: [...path, "text", "font"] });
+    if (node2.motion && node2.motion.enter !== "none") entrances++;
+  });
+  if (!entrances)
+    ctx.addIssue({ code: "custom", message: "every interface needs an entrance animation (motion.enter) on the root or its panels", path: ["root", "motion"] });
+  const bg = bp.textures.find((t) => t.id === bp.background.textureId);
+  if (bg && bg.colorable === false)
+    ctx.addIssue({ code: "custom", message: "the background texture must be colorable (grayscale base)", path: ["background", "textureId"] });
+  checkTextureRefs(ctx, bp.textures, refs);
+});
+
+// packages/shared/src/gui-kits.ts
+var GuiKitId = external_exports.enum(["simulator", "casual", "rustic", "dark", "neon", "anime", "horror", "clean"]);
+var KIT_COLOR_ROLES = [
+  "panel",
+  "header",
+  "card",
+  "slot",
+  "outline",
+  "text",
+  "textOnCard",
+  "textStroke",
+  "primary",
+  "success",
+  "danger",
+  "info",
+  "premium",
+  "special",
+  "track",
+  "overlay"
+];
+var GUI_KITS = {
+  simulator: {
+    id: "simulator",
+    label: "Simulador",
+    description: 'Bright sky-blue panels with a thick navy outline, white cards, green/red/blue buttons, title top-left with "!", red square X. Simulators, clickers, pet/egg games, tycoons for kids.',
+    fonts: { title: "FredokaOne", body: "FredokaOne", titles: ["FredokaOne", "LuckiestGuy", "Cartoon"], bodies: ["FredokaOne", "Nunito", "GothamBold"] },
+    palette: {
+      panel: "#2EB6EA",
+      header: "#2EB6EA",
+      card: "#FFFFFF",
+      slot: "#A6DDF4",
+      outline: "#13213F",
+      text: "#FFFFFF",
+      textOnCard: "#13213F",
+      textStroke: "#13213F",
+      primary: "#2EB6EA",
+      success: "#5BD34B",
+      danger: "#F24A4A",
+      info: "#3D8BFF",
+      premium: "#FFC527",
+      special: "#B04CF5",
+      track: "#1B2B4B",
+      overlay: "#000000"
+    },
+    shape: { radius: 12, outline: 3.5, lip: 0, header: "floating", close: "square", button: "flat", titleCase: "title", titleBang: true, gloss: false, depth: 0, textStroke: 3 },
+    icon: { outline: true, view: "3q" },
+    pattern: null,
+    fx: "high",
+    hover: "scale",
+    open: "pop"
+  },
+  casual: {
+    id: "casual",
+    label: "Casual 3D",
+    description: "Chunky mobile-game look: 3D buttons with a dark lip and glossy top, pink/orange ribbon titles, colourful cards with a dark price footer, offers with struck-through prices. Obbies, minigames, casual and tycoon games.",
+    fonts: { title: "LuckiestGuy", body: "FredokaOne", titles: ["LuckiestGuy", "FredokaOne", "Bangers"], bodies: ["FredokaOne", "Nunito"] },
+    palette: {
+      panel: "#4DB8F0",
+      header: "#FF4F9A",
+      card: "#3E8EF7",
+      slot: "#2E3152",
+      outline: "#1E2140",
+      text: "#FFFFFF",
+      textOnCard: "#FFFFFF",
+      textStroke: "#1E2140",
+      primary: "#FF9F1C",
+      success: "#3FD14F",
+      danger: "#F0384E",
+      info: "#3E8EF7",
+      premium: "#FFC527",
+      special: "#8E44E8",
+      track: "#2E3152",
+      overlay: "#000000"
+    },
+    shape: { radius: 14, outline: 3, lip: 6, header: "ribbon", close: "circle", button: "lip3d", titleCase: "upper", titleBang: false, gloss: true, depth: 6, textStroke: 3 },
+    icon: { outline: true, view: "3q" },
+    pattern: "dots",
+    fx: "high",
+    hover: "scale",
+    open: "elastic"
+  },
+  rustic: {
+    id: "rustic",
+    label: "R\xFAstico",
+    description: "Maroon/wood panels with a lighter header bar, cream text, gold trims, round red X, green sliders. Farming, medieval, pirate, western and adventure games.",
+    fonts: { title: "LuckiestGuy", body: "FredokaOne", titles: ["LuckiestGuy", "Cartoon", "Fondamento"], bodies: ["FredokaOne", "Nunito", "Merriweather"] },
+    palette: {
+      panel: "#7A1F1F",
+      header: "#B8322E",
+      card: "#5C1616",
+      slot: "#4A1111",
+      outline: "#2A0808",
+      text: "#FFE9C7",
+      textOnCard: "#FFE9C7",
+      textStroke: "#2A0808",
+      primary: "#E0A040",
+      success: "#5BC236",
+      danger: "#E53935",
+      info: "#D9822B",
+      premium: "#F2C14E",
+      special: "#9C4DCC",
+      track: "#3B0C0C",
+      overlay: "#000000"
+    },
+    shape: { radius: 12, outline: 3, lip: 4, header: "bar", close: "circle", button: "lip3d", titleCase: "title", titleBang: false, gloss: false, depth: 5, textStroke: 3 },
+    icon: { outline: true, view: "3q" },
+    pattern: "noise",
+    fx: "medium",
+    hover: "scale",
+    open: "pop"
+  },
+  dark: {
+    id: "dark",
+    label: "Escuro",
+    description: "Charcoal panels with a black outline, white uppercase titles, grid of item slots with a green check, details pane, bright green CTA and red danger buttons. Survival, horror-cartoon, RPG inventories and competitive games.",
+    fonts: { title: "FredokaOne", body: "GothamBold", titles: ["FredokaOne", "GothamBlack", "LuckiestGuy"], bodies: ["GothamBold", "FredokaOne", "Nunito"] },
+    palette: {
+      panel: "#2B2B31",
+      header: "#2B2B31",
+      card: "#3A3A42",
+      slot: "#46464F",
+      outline: "#0E0E12",
+      text: "#FFFFFF",
+      textOnCard: "#FFFFFF",
+      textStroke: "#0E0E12",
+      primary: "#FFFFFF",
+      success: "#3CCB5A",
+      danger: "#E5383B",
+      info: "#3D7BF5",
+      premium: "#FFC527",
+      special: "#9B5DE5",
+      track: "#18181C",
+      overlay: "#000000"
+    },
+    shape: { radius: 12, outline: 3.5, lip: 0, header: "floating", close: "square", button: "flat", titleCase: "upper", titleBang: false, gloss: false, depth: 0, textStroke: 3 },
+    icon: { outline: true, view: "3q" },
+    pattern: null,
+    fx: "medium",
+    hover: "scale",
+    open: "pop"
+  },
+  neon: {
+    id: "neon",
+    label: "Neon sci-fi",
+    description: "Deep navy glass panels with glowing cyan outlines, technical uppercase fonts, hex pattern, glass buttons that glow on hover. Sci-fi, space, cyber and futuristic shooters.",
+    fonts: { title: "Michroma", body: "Jura", titles: ["Michroma", "Sarpanch", "SciFi", "Jura"], bodies: ["Jura", "TitilliumWeb", "GothamMedium"] },
+    palette: {
+      panel: "#0B1424",
+      header: "#0F1E36",
+      card: "#13233B",
+      slot: "#0F1C30",
+      outline: "#2BE0FF",
+      text: "#DFF8FF",
+      textOnCard: "#DFF8FF",
+      textStroke: "#04101F",
+      primary: "#2BE0FF",
+      success: "#34F5A0",
+      danger: "#FF3B6B",
+      info: "#2BE0FF",
+      premium: "#FFD447",
+      special: "#B26BFF",
+      track: "#07101D",
+      overlay: "#000814"
+    },
+    shape: { radius: 6, outline: 2, lip: 0, header: "bar", close: "square", button: "glass", titleCase: "upper", titleBang: false, gloss: false, depth: 0, textStroke: 0 },
+    icon: { outline: false, view: "3q" },
+    pattern: "hex",
+    fx: "medium",
+    hover: "glow",
+    open: "slideUp"
+  },
+  anime: {
+    id: "anime",
+    label: "Anime",
+    description: "High-contrast black panels with sharp corners, red title tabs, manga fonts, speed-stripe pattern, punchy slide-ins. Anime fighting, battlegrounds and power-up games.",
+    fonts: { title: "Bangers", body: "GothamBold", titles: ["Bangers", "LuckiestGuy", "DenkOne", "PermanentMarker"], bodies: ["GothamBold", "Nunito", "Montserrat"] },
+    palette: {
+      panel: "#141418",
+      header: "#E8202F",
+      card: "#1F1F26",
+      slot: "#26262E",
+      outline: "#000000",
+      text: "#FFFFFF",
+      textOnCard: "#FFFFFF",
+      textStroke: "#000000",
+      primary: "#E8202F",
+      success: "#2ED158",
+      danger: "#E8202F",
+      info: "#2F6BFF",
+      premium: "#FFD21F",
+      special: "#8C3BFF",
+      track: "#0A0A0D",
+      overlay: "#000000"
+    },
+    shape: { radius: 4, outline: 3, lip: 0, header: "tab", close: "square", button: "flat", titleCase: "upper", titleBang: false, gloss: false, depth: 4, textStroke: 3 },
+    icon: { outline: true, view: "3q" },
+    pattern: "stripes",
+    fx: "medium",
+    hover: "tilt",
+    open: "slideLeft"
+  },
+  horror: {
+    id: "horror",
+    label: "Terror",
+    description: "Near-black grunge panels, bone-coloured text, blood-red accents, noise texture, slow fades and few effects. Horror, survival, mystery and escape games.",
+    fonts: { title: "Creepster", body: "SpecialElite", titles: ["Creepster", "SpecialElite", "GrenzeGotisch"], bodies: ["SpecialElite", "Merriweather", "GothamMedium"] },
+    palette: {
+      panel: "#15110F",
+      header: "#2A0E0E",
+      card: "#1F1916",
+      slot: "#262019",
+      outline: "#050404",
+      text: "#E8DCC8",
+      textOnCard: "#E8DCC8",
+      textStroke: "#000000",
+      primary: "#B3121B",
+      success: "#5E8C31",
+      danger: "#B3121B",
+      info: "#6B7B8C",
+      premium: "#C9A227",
+      special: "#5B2A86",
+      track: "#0B0909",
+      overlay: "#000000"
+    },
+    shape: { radius: 6, outline: 2.5, lip: 0, header: "bar", close: "square", button: "flat", titleCase: "upper", titleBang: false, gloss: false, depth: 0, textStroke: 2 },
+    icon: { outline: true, view: "3q" },
+    pattern: "noise",
+    fx: "low",
+    hover: "lift",
+    open: "fade"
+  },
+  clean: {
+    id: "clean",
+    label: "Moderno",
+    description: "Clean white cards with soft thin outlines, dark text, one blue accent, rounded corners and calm motion. Roleplay, life-sim, social hangouts and serious games for older players.",
+    fonts: { title: "Montserrat", body: "GothamMedium", titles: ["Montserrat", "GothamBlack", "GothamBold"], bodies: ["GothamMedium", "Montserrat", "SourceSansBold"] },
+    palette: {
+      panel: "#FFFFFF",
+      header: "#FFFFFF",
+      card: "#F2F4F8",
+      slot: "#E9EDF3",
+      outline: "#D5DBE5",
+      text: "#1B2233",
+      textOnCard: "#1B2233",
+      textStroke: "#FFFFFF",
+      primary: "#4F7CFF",
+      success: "#22C55E",
+      danger: "#EF4444",
+      info: "#4F7CFF",
+      premium: "#F5B000",
+      special: "#8B5CF6",
+      track: "#E5E9F0",
+      overlay: "#0B1020"
+    },
+    shape: { radius: 16, outline: 1.5, lip: 0, header: "floating", close: "circle", button: "flat", titleCase: "title", titleBang: false, gloss: false, depth: 0, textStroke: 0 },
+    icon: { outline: false, view: "3q" },
+    pattern: null,
+    fx: "low",
+    hover: "lift",
+    open: "fade"
+  }
+};
+
+// packages/shared/src/icons.json
+var icons_default = { version: 1, bucket: "astroblox-icons", concepts: { add_player: { category: "player", tags: ["convidar", "adicionar", "amigo", "invite", "add", "friend"], icons: { "add-player-3q": 88953741027796, "add-player-3q-outline": 103613316892969, "add-player-front": 78115126603549, "add-player-front-outline": 70848919426446, "add-player-silhouette-black": 121659871836269, "add-player-silhouette-white": 82524283369256 } }, angel_heart: { category: "exclusive", tags: ["anjo", "angel", "asas", "coracao", "vida", "extra"], icons: { "angel-heart-3q": 100880443160688, "angel-heart-3q-outline": 103415862872504, "angel-heart-golden-3q": 131213268797110, "angel-heart-golden-3q-outline": 94133858103244 } }, apple: { category: "nature", tags: ["maca", "fruta"], icons: { "apple-3q": 95451922368428, "apple-3q-outline": 108215291679223, "apple-front": 107773268476240, "apple-front-outline": 116793958724432, "apple-golden-3q": 124452817396456, "apple-golden-3q-outline": 131757099896482, "apple-golden-front": 71020785971041, "apple-golden-front-outline": 125836359625918, "apple-silhouette-black": 108005901789606, "apple-silhouette-white": 110422470848909 } }, arm: { category: "player", tags: ["braco", "forca", "strength", "musculo", "lifting"], icons: { "arm-3q": 107410431084060, "arm-3q-outline": 93384654639513, "arm-blue-3q": 84862472016242, "arm-blue-3q-outline": 130570368539942, "arm-blue-front": 77423891132517, "arm-blue-front-outline": 101568620494661, "arm-front": 123166353502990, "arm-front-outline": 100874762970678, "arm-green-3q": 125502918940437, "arm-green-3q-outline": 109426900620378, "arm-green-front": 108724966268417, "arm-green-front-alt": 88489769239250, "arm-purple-3q": 117827327828964, "arm-purple-3q-outline": 132131201895162, "arm-purple-front": 135169821092570, "arm-purple-front-outline": 70472432304833, "arm-red-3q": 128565639974715, "arm-red-3q-outline": 85040195790360, "arm-red-front": 86624547009006, "arm-red-front-outline": 117845912587704, "arm-silhouette-black": 118236099740608, "arm-silhouette-white": 85292116038595 } }, aura: { category: "exclusive", tags: ["aura", "poder", "power", "energia"], icons: { "aura-3q": 89121912215932, "aura-3q-outline": 83008032193375, "aura-blue-3q": 110784901771584, "aura-blue-3q-outline": 131802331369288, "aura-s2-purple-flat": 100687999227528, "aura-s2-purple-flat-outline": 99533157653436, "aura-s2-red-flat": 92362683928881, "aura-s2-red-flat-outline": 74178615180747 } }, auto_open: { category: "main", tags: ["automatico", "auto", "open", "hatch", "refresh", "loop"], icons: { "auto-open-3q": 113212824644375, "auto-open-3q-outline": 118331133701390, "auto-open-front": 0, "auto-open-front-outline": 71623027376190 } }, avocado: { category: "food", tags: ["abacate", "fruta", "food"], icons: { "avocado-3q": 140363816417489, "avocado-3q-outline": 115873107171681, "avocado-front": 0, "avocado-front-outline": 88870157606377, "avocado-silhouette-black": 0, "avocado-silhouette-white": 88069183574143 } }, axe: { category: "items", tags: ["machado", "lenhador", "wood"], icons: { "axe-3q": 70809953989635, "axe-3q-outline": 82093680353479, "axe-front": 0, "axe-front-outline": 98806501572991, "axe-silhouette-black": 0, "axe-silhouette-white": 87216279924103 } }, backpack: { category: "items", tags: ["mochila", "inventario", "inventory", "bag", "bolsa", "storage"], icons: { "backpack-3q": 84579748536853, "backpack-3q-outline": 132059294433869, "backpack-front": 0, "backpack-front-outline": 116995949425757, "backpack-golden-3q": 128217961412255, "backpack-golden-3q-outline": 79573134380109, "backpack-golden-front": 0, "backpack-golden-front-outline": 123250628091931, "backpack-silhouette-black": 0, "backpack-silhouette-white": 125287671298223 } }, bait: { category: "food", tags: ["isca", "pesca", "fishing", "minhoca", "worm"], icons: { "bait-3q": 70374394366416, "bait-3q-outline": 124886581515025, "bait-golden-3q": 85171193438666, "bait-golden-3q-outline": 133277404943275, "bait-silhouette-black": 0, "bait-silhouette-white": 112001649881879 } }, balloon: { category: "items", tags: ["balao", "festa"], icons: { "balloon-3q": 135755166638764, "balloon-3q-outline": 92049017873229, "balloon-golden-3q": 132534259722577, "balloon-golden-3q-outline": 123627148362865, "balloon-silhouette-black": 0, "balloon-silhouette-white": 137419379212603 } }, banana: { category: "nature", tags: ["banana", "fruta"], icons: { "banana-3q": 81864404000374, "banana-3q-outline": 92598279079536, "banana-front": 0, "banana-front-outline": 123761972603079, "banana-silhouette-black": 0, "banana-silhouette-white": 91900040749150 } }, blueberry: { category: "food", tags: ["mirtilo", "berry", "fruta"], icons: { "blueberry-3q": 100599989021251, "blueberry-3q-outline": 121176613766127, "blueberry-front": 0, "blueberry-front-outline": 111953067487066, "blueberry-silhouette-black": 0, "blueberry-silhouette-white": 81545511234596 } }, bomb: { category: "items", tags: ["bomba", "explosivo", "tnt", "explosion"], icons: { "bomb-3q": 110365276971647, "bomb-3q-outline": 112289337333437, "bomb-golden-3q": 114427134934230, "bomb-golden-3q-outline": 112490983302596, "bomb-silhouette-black": 0, "bomb-silhouette-white": 111223749127116 } }, book: { category: "items", tags: ["livro", "guia", "tutorial", "quest", "log", "index"], icons: { "book-blue-3q": 96900371500803, "book-blue-3q-outline": 101729213876152, "book-blue-front": 0, "book-blue-front-outline": 98536096863667, "book-green-3q": 96849072848468, "book-green-3q-outline": 124521236289708, "book-green-front": 0, "book-green-front-outline": 133737705426504, "book-purple-3q": 107892935195355, "book-purple-3q-outline": 119593882850674, "book-purple-front": 0, "book-purple-front-outline": 127149232570225, "book-red-3q": 84965007676419, "book-red-3q-outline": 97428730605480, "book-red-front": 0, "book-red-front-outline": 118545962504605, "book-silhouette-black": 0, "book-silhouette-white": 92198080857386, "book-yellow-3q": 85987979978792, "book-yellow-3q-outline": 72060568703032, "book-yellow-front": 0, "book-yellow-front-outline": 72402642789838 } }, box: { category: "items", tags: ["caixa", "crate", "pacote"], icons: { "box-3q": 107363320957639, "box-3q-outline": 77157696438847, "box-golden-3q": 92471053074677, "box-golden-3q-outline": 105700576757308, "box-silhouette-black": 0, "box-silhouette-white": 82675851355053 } }, broken_heart: { category: "main", tags: ["coracao", "partido", "morte", "perdeu", "lose"], icons: { "broken-heart-3q": 124099527434298, "broken-heart-3q-outline": 97390690455671, "broken-heart-front": 0, "broken-heart-front-outline": 98710751147369, "broken-heart-silhouette-black": 0, "broken-heart-silhouette-white": 87523371868469 } }, bubble_gum: { category: "items", tags: ["chiclete", "bola", "bubble", "gum"], icons: { "bubble-gum-3q": 95585014429804, "bubble-gum-3q-outline": 72265448676596, "bubble-gum-golden-3q": 104282687235179, "bubble-gum-golden-3q-outline": 72298247639499, "bubble-gum-silhouette-black": 0, "bubble-gum-silhouette-white": 128039818089419 } }, bunny: { category: "animals", tags: ["coelho", "rabbit", "pet", "coelhinho"], icons: { "bunny-3q": 134113408805758, "bunny-3q-outline": 93552056147137, "bunny-golden-3q": 82669620102403, "bunny-golden-3q-outline": 112822773997656 } }, burger: { category: "food", tags: ["hamburguer", "hamburger", "lanche", "comida", "food"], icons: { "burger-3q": 120113478294708, "burger-3q-outline": 118987386576186, "burger-silhouette-black": 0, "burger-silhouette-white": 98509495225822 } }, calendar: { category: "items", tags: ["calendario", "daily", "diario", "login", "recompensa", "diaria", "daily", "reward"], icons: { "calendar-3q": 133419424835780, "calendar-3q-outline": 134763920949561, "calendar-front": 0, "calendar-front-outline": 83278136759731, "calendar-golden-3q": 119274916235908, "calendar-golden-3q-outline": 103754989386195, "calendar-golden-front": 0, "calendar-golden-front-outline": 88725187019874, "calendar-silhouette-black": 0, "calendar-silhouette-white": 124608602101965 } }, carrot: { category: "food", tags: ["cenoura", "vegetal", "legume"], icons: { "carrot-3q": 113193463690633, "carrot-3q-outline": 97353301992407, "carrot-front": 0, "carrot-front-outline": 113508988672550, "carrot-silhouette-black": 0, "carrot-silhouette-white": 123429504071215 } }, cash: { category: "currency", tags: ["dinheiro", "cash", "notas", "money", "grana"], icons: { "cash-blue-3q": 97825846478779, "cash-blue-3q-outline": 104854991119347, "cash-blue-front": 0, "cash-blue-front-outline": 75550809576084, "cash-golden-3q": 111428203171481, "cash-golden-3q-outline": 131352050851667, "cash-golden-front": 0, "cash-golden-front-outline": 79611915475624, "cash-green-3q": 105282690206162, "cash-green-3q-outline": 121063888487607, "cash-green-front": 0, "cash-green-front-outline": 110864501189772, "cash-purple-3q": 125338484139513, "cash-purple-3q-outline": 112817827500990, "cash-purple-front": 0, "cash-purple-front-outline": 93062602705800, "cash-red-3q": 137448703425912, "cash-red-3q-outline": 134375491429986, "cash-red-front": 0, "cash-red-front-outline": 82680272685487, "cash-silhouette-black": 0, "cash-silhouette-white": 110012327217481 } }, cat: { category: "animals", tags: ["gato", "gatinho", "kitty", "pet"], icons: { "cat-3q": 87299524476237, "cat-3q-outline": 80962653530909, "cat-golden-3q": 71543921297598, "cat-golden-3q-outline": 119854997286814 } }, chat: { category: "ui", tags: ["chat", "conversa", "mensagem", "message"], icons: { "chat-3q": 73540793136559, "chat-3q-outline": 130375052426167, "chat-front": 0, "chat-front-outline": 120941290006595, "chat-silhouette-black": 0, "chat-silhouette-white": 89473877300589 } }, checkmark: { category: "ui", tags: ["check", "certo", "concluido", "done", "completo"], icons: { "checkmark-3q": 120051045137108, "checkmark-3q-outline": 71914687872313, "checkmark-front": 0, "checkmark-front-outline": 83221697637660, "checkmark-silhouette-black": 0, "checkmark-silhouette-white": 81188754646670 } }, checkmark_button: { category: "ui", tags: ["botao", "check", "confirmar", "ok", "aceitar", "accept"], icons: { "checkmark-button-3q": 129911356486054, "checkmark-button-3q-outline": 92191377876371, "checkmark-button-silhouette-black": 0, "checkmark-button-silhouette-white": 114896908660987 } }, chest: { category: "items", tags: ["bau", "tesouro", "treasure", "loot", "recompensa", "reward"], icons: { "chest-3q": 86358773934208, "chest-3q-outline": 116204625184728, "chest-front": 0, "chest-front-outline": 122059450417254, "chest-silhouette-black": 0, "chest-silhouette-white": 122512747675450 } }, clock: { category: "items", tags: ["relogio", "tempo", "timer", "time", "cronometro"], icons: { "clock-3q": 116715120493420, "clock-3q-outline": 113171709364939, "clock-front": 0, "clock-front-outline": 108023579893679, "clock-golden-3q": 108418280703876, "clock-golden-3q-outline": 83893263529524, "clock-golden-front": 0, "clock-golden-front-outline": 75744674808560, "clock-silhouette-black": 0, "clock-silhouette-white": 116443119503787 } }, close_button: { category: "ui", tags: ["fechar", "close", "sair", "cancelar"], icons: { "close-button-3q": 136078174782927, "close-button-3q-outline": 110291016390839, "close-button-silhouette-black": 0, "close-button-silhouette-white": 99897797524331 } }, cloud: { category: "nature", tags: ["nuvem", "ceu", "clima", "weather"], icons: { "cloud-3q": 108486763275838, "cloud-3q-outline": 112783254676304, "cloud-front": 0, "cloud-front-outline": 87017125214667, "cloud-s2-3q": 124417451444271, "cloud-s2-3q-outline": 118047396668787, "cloud-s2-front": 0, "cloud-s2-front-outline": 74253904492194, "cloud-s2-silhouette-black": 0, "cloud-s2-silhouette-white": 133417933035323, "cloud-silhouette-black": 0, "cloud-silhouette-white": 128598045913205 } }, clover: { category: "nature", tags: ["trevo", "sorte", "luck", "lucky"], icons: { "clover-3q": 113105346960360, "clover-3q-outline": 91161432780813, "clover-front": 0, "clover-front-outline": 89071871229790, "clover-purple-3q": 80308394133941, "clover-purple-3q-outline": 140447130147722, "clover-purple-front": 0, "clover-purple-front-outline": 100545143739972, "clover-silhouette-black": 0, "clover-silhouette-white": 71268158613650 } }, codes: { category: "main", tags: ["codigos", "codes", "cupom", "promo", "resgatar", "redeem"], icons: { "codes-3q": 137965147530616, "codes-3q-outline": 130087467495128, "codes-front": 0, "codes-front-outline": 78908589128234, "codes-silhouette-black": 0, "codes-silhouette-white": 85774969870848 } }, coil: { category: "items", tags: ["mola", "gravity", "coil", "pulo", "jump"], icons: { "coil-blue-3q": 93416341670187, "coil-blue-3q-outline": 139293101061562, "coil-blue-front-outline": 79122812297391, "coil-front": 0, "coil-red-3q": 140024936085493, "coil-red-3q-outline": 135710759528184, "coil-red-front": 0, "coil-red-front-outline": 128852891340784, "coil-silhouette-black": 0, "coil-silhouette-white": 128133195351108, "coil-yellow-front": 0, "coil-yellow-front-alt": 0, "coil-yellow-front-outline": 78749094612331, "coil-yellow-front-outline-alt": 76611299153466 } }, coin: { category: "currency", tags: ["moeda", "moedas", "coins", "ouro", "gold", "dinheiro", "currency"], icons: { "coin-blue-3q": 103874049635422, "coin-blue-3q-outline": 110124977823849, "coin-blue-front": 0, "coin-blue-front-outline": 94546141655604, "coin-golden-3q": 131605336995370, "coin-golden-3q-outline": 113272525103125, "coin-golden-front": 0, "coin-golden-front-outline": 74121748243538, "coin-green-3q": 108087512098170, "coin-green-3q-outline": 122669538020051, "coin-green-front": 0, "coin-green-front-outline": 112126510583675, "coin-purple-3q": 106514765971913, "coin-purple-3q-outline": 116506641248760, "coin-purple-front": 0, "coin-purple-front-outline": 78872381674499, "coin-red-3q": 123712569478813, "coin-red-3q-outline": 132961986987450, "coin-red-front": 0, "coin-red-front-outline": 110466916485821, "coin-silhouette-black": 0, "coin-silhouette-white": 98426699681161 } }, cookie: { category: "food", tags: ["biscoito", "bolacha"], icons: { "cookie-3q": 123795580110762, "cookie-3q-outline": 124559538042117, "cookie-front": 0, "cookie-front-outline": 127832379217422, "cookie-silhouette-black": 0, "cookie-silhouette-white": 85949708398651 } }, cracked_egg: { category: "items", tags: ["ovo", "quebrado", "hatch", "chocar", "eclodir"], icons: { "cracked-egg-3q": 86269235874944, "cracked-egg-3q-outline": 128012774466432, "cracked-egg-front": 0, "cracked-egg-front-outline": 73283922470507, "cracked-egg-golden-3q": 123048508984e3, "cracked-egg-golden-3q-outline": 134838703125498, "cracked-egg-golden-front": 0, "cracked-egg-golden-front-outline": 89053189521772, "cracked-egg-silhouette-black": 0, "cracked-egg-silhouette-white": 82097385288352 } }, credit_card: { category: "items", tags: ["cartao", "credito", "pagamento", "payment", "compra"], icons: { "credit-card-3q": 115982322883377, "credit-card-3q-outline": 84312964349096, "credit-card-front": 0, "credit-card-front-outline": 86385758268805, "credit-card-silhouette-black": 0, "credit-card-silhouette-white": 73513483970928 } }, crown: { category: "items", tags: ["coroa", "rei", "king", "vip", "lider", "ranking", "leaderboard"], icons: { "crown-3q": 71926680469700, "crown-3q-outline": 127049449572942, "crown-front": 0, "crown-front-outline": 78773809473729, "crown-silhouette-black": 0, "crown-silhouette-white": 111397098609588 } }, crystal: { category: "currency", tags: ["cristal", "gema", "gem", "joia"], icons: { "crystal-blue-flat": 114861829325073, "crystal-blue-flat-outline": 97139074248152, "crystal-green-flat": 75890555220296, "crystal-green-flat-outline": 84688639203381, "crystal-red-flat": 118000566364314, "crystal-red-flat-outline": 91898566009366, "crystal-silhouette-black": 0, "crystal-silhouette-white": 117892686728815, "crystal-yellow-flat": 71201968318494, "crystal-yellow-flat-outline": 140408523971436 } }, cursor: { category: "ui", tags: ["cursor", "clique", "click", "mouse"], icons: { "cursor-3q": 107462333474020, "cursor-3q-outline": 103260390176846, "cursor-golden-3q": 84635938497536, "cursor-golden-3q-outline": 127969518098491, "cursor-silhouette-black": 0, "cursor-silhouette-white": 121731874338121 } }, devil_face: { category: "player", tags: ["diabinho", "diabo", "demonio", "evil", "malvado"], icons: { "devil-face-3q": 104088046717833, "devil-face-3q-outline": 87377097311206, "devil-face-front": 0, "devil-face-front-outline": 76760613408502, "devil-face-silhouette-black": 0, "devil-face-silhouette-white": 131042654235362 } }, diamond: { category: "currency", tags: ["diamante", "diamantes", "gema", "gemas", "gem", "gems", "joia"], icons: { "diamond-blue-3q": 127585767651885, "diamond-blue-3q-outline": 135452049746094, "diamond-golden-3q": 95546312222176, "diamond-golden-3q-outline": 108117561363215, "diamond-green-3q": 74238763324758, "diamond-green-3q-outline": 138007638880502, "diamond-purple-3q": 71882535784069, "diamond-purple-3q-outline": 81769015734012, "diamond-red-3q": 76509790960773, "diamond-red-3q-outline": 125491393655114, "diamond-silhouette-black": 0, "diamond-silhouette-white": 122305496621002 } }, dice: { category: "items", tags: ["dado", "sorte", "random", "aleatorio"], icons: { "dice-3q": 135192226315850, "dice-3q-outline": 75657212649104, "dice-golden-3q": 124391713172048, "dice-golden-3q-outline": 124380935094295, "dice-silhouette-black": 0, "dice-silhouette-white": 137684772784653 } }, discord: { category: "social", tags: ["discord"], restricted: true, icons: { "discord-3q": 0, "discord-3q-outline": 0, "discord-front": 0, "discord-front-outline": 0, "discord-silhouette-black": 0, "discord-silhouette-white": 0 } }, dog: { category: "animals", tags: ["cachorro", "cao", "puppy", "pet", "doguinho"], icons: { "dog-3q": 83728520445886, "dog-3q-outline": 75834598675425, "dog-golden-3q": 92176574407613, "dog-golden-3q-outline": 130019923299451 } }, downgrade: { category: "main", tags: ["rebaixar", "diminuir", "down", "seta", "baixo"], icons: { "downgrade-3q": 99167875466231, "downgrade-3q-outline": 82652361927471, "downgrade-front": 0, "downgrade-front-outline": 129721438252021, "downgrade-silhouette-black": 0, "downgrade-silhouette-white": 124594784131402 } }, egg: { category: "items", tags: ["ovo", "egg", "pet", "hatch", "chocar", "incubar"], icons: { "egg-3q": 72585019644852, "egg-3q-outline": 104701783473161, "egg-front": 0, "egg-front-outline": 121168542194127, "egg-golden-3q": 88966152136182, "egg-golden-3q-outline": 111586128102107, "egg-golden-front": 0, "egg-golden-front-outline": 99502999148615, "egg-silhouette-black": 0, "egg-silhouette-white": 95064168505642 } }, exclamation: { category: "ui", tags: ["exclamacao", "alerta", "aviso", "novo", "new", "atencao"], icons: { "exclamation-3q": 120810119600925, "exclamation-3q-outline": 134638295853471, "exclamation-front": 0, "exclamation-front-outline": 108687257640736, "exclamation-silhouette-black": 0, "exclamation-silhouette-white": 136147216237186 } }, fire: { category: "main", tags: ["fogo", "chama", "flame", "hot", "streak"], icons: { "fire-3q-outline": 121729879442242, "fire-3q-outline-alt": 111667712446249, "fire-front-outline": 110460046192509, "fire-front-outline-alt": 116817928205269, "fire-purple-3q": 135439729418889, "fire-purple-3q-outline": 139760952983395, "fire-purple-front": 0, "fire-purple-front-outline": 110988650983273, "fire-s2-flat": 111867573479371, "fire-s2-flat-outline": 127015434825752, "fire-s2-green-flat": 111569546095467, "fire-s2-green-flat-outline": 132163719595841, "fire-s2-purple-flat": 98908334991792, "fire-s2-purple-flat-outline": 82069661651102, "fire-s2-silhouette-black": 0, "fire-s2-silhouette-white": 84821528569637, "fire-silhouette-black": 0, "fire-silhouette-white": 105014915257941 } }, friend: { category: "player", tags: ["amigo", "amigos", "friends"], icons: { "friend-3q": 99749296780219, "friend-3q-outline": 112206591727625, "friend-front": 0, "friend-front-outline": 101324212428738, "friend-silhouette-black": 0, "friend-silhouette-white": 113898414129241 } }, full_body: { category: "player", tags: ["corpo", "avatar", "personagem", "character", "skin", "roupa"], icons: { "full-body-3q": 105121962554531, "full-body-3q-outline": 93673447957638, "full-body-front": 0, "full-body-front-outline": 77465591915888, "full-body-silhouette-black": 0, "full-body-silhouette-white": 70805607261496 } }, gift: { category: "items", tags: ["presente", "gift", "recompensa", "reward", "gratis", "free"], icons: { "gift-green-3q": 129745280908492, "gift-green-3q-outline": 108915465383011, "gift-green-front": 0, "gift-green-front-outline": 109087606340447, "gift-purple-3q": 111509247176311, "gift-purple-3q-outline": 75480158224316, "gift-purple-front": 0, "gift-purple-front-outline": 87656727604818, "gift-red-3q": 114523873081010, "gift-red-3q-outline": 90189397764680, "gift-red-front": 0, "gift-red-front-outline": 99590056571151, "gift-silhouette-black": 0, "gift-silhouette-white": 72796125662214 } }, guilded: { category: "social", tags: ["guilded"], restricted: true, icons: { "guilded-3q": 0, "guilded-3q-outline": 0, "guilded-front": 0, "guilded-front-outline": 0, "guilded-silhouette-black": 0, "guilded-silhouette-white": 0 } }, gum: { category: "items", tags: ["chiclete", "gum"], icons: { "gum-3q": 72376503321123, "gum-3q-outline": 97748329553013, "gum-blue-3q": 77657933254815, "gum-blue-3q-outline": 89444318271630, "gum-golden-3q": 132907793585731, "gum-golden-3q-outline": 90966968428484, "gum-silhouette-black": 0, "gum-silhouette-white": 80656113326592 } }, hammer: { category: "items", tags: ["martelo", "construir", "build", "craft", "forja"], icons: { "hammer-3q": 91334662399433, "hammer-3q-outline": 84412803239534, "hammer-front": 0, "hammer-front-outline": 97400821419600, "hammer-silhouette-black": 0, "hammer-silhouette-white": 139179049378006 } }, heart: { category: "main", tags: ["coracao", "vida", "health", "hp", "like", "favorito"], icons: { "heart-3q": 86197251094991, "heart-3q-outline": 82027362989444, "heart-front": 0, "heart-front-outline": 112170398266537, "heart-golden-3q": 73028531845148, "heart-golden-3q-outline": 120445356692355, "heart-golden-front": 0, "heart-golden-front-outline": 109578834867922, "heart-silhouette-black": 0, "heart-silhouette-white": 135696061666802 } }, house: { category: "main", tags: ["casa", "inicio", "home", "lobby", "base", "spawn"], icons: { "house-blue-3q": 80922518695767, "house-blue-3q-outline": 84036531975725, "house-blue-front": 0, "house-blue-front-outline": 127608239950698, "house-green-3q": 75703178552131, "house-green-3q-outline": 134976024598023, "house-green-front": 0, "house-green-front-outline": 131685870024395, "house-red-3q": 112256721755969, "house-red-3q-outline": 138736015256736, "house-red-front": 0, "house-red-front-outline": 108125371732252, "house-silhouette-black": 0, "house-silhouette-white": 104132663016407, "house-yellow-3q": 106255057424329, "house-yellow-3q-outline": 134326193871458, "house-yellow-front": 0, "house-yellow-front-outline": 108937326218547 } }, hoverboard: { category: "main", tags: ["hoverboard", "skate", "voador", "prancha"], icons: { "hoverboard-blue-3q": 112438173754629, "hoverboard-blue-3q-outline": 104774724960187, "hoverboard-golden-3q": 108348144330673, "hoverboard-golden-3q-outline": 90946150756833, "hoverboard-purple-3q": 107208765311277, "hoverboard-purple-3q-outline": 97376354921261, "hoverboard-silhouette-black": 0, "hoverboard-silhouette-white": 116371086497787 } }, info: { category: "ui", tags: ["informacao", "info", "ajuda", "detalhes"], icons: { "info-3q": 77072638974922, "info-3q-outline": 131651950975850, "info-front": 0, "info-front-outline": 130406100804062, "info-silhouette-black": 0, "info-silhouette-white": 137648264966145 } }, ingot: { category: "currency", tags: ["lingote", "barra", "ouro", "prata", "bronze", "metal"], icons: { "ingot-bronze-3q": 101772760379994, "ingot-bronze-3q-outline": 113208571022426, "ingot-bronze-front": 0, "ingot-bronze-front-outline": 88898249580530, "ingot-golden-3q": 101895422155320, "ingot-golden-3q-outline": 140333052803938, "ingot-golden-front": 0, "ingot-golden-front-outline": 104585717387896, "ingot-silhouette-black": 0, "ingot-silhouette-white": 74620120687806, "ingot-silver-3q": 87506648642923, "ingot-silver-3q-outline": 92131122626331, "ingot-silver-front": 0, "ingot-silver-front-outline": 88240060102859 } }, key: { category: "items", tags: ["chave", "desbloquear", "unlock"], icons: { "key-blue-3q": 78414940379303, "key-blue-3q-outline": 80836803261388, "key-blue-front": 0, "key-blue-front-outline": 83040331351747, "key-golden-3q": 133879087854631, "key-golden-3q-outline": 120482841923131, "key-golden-front": 0, "key-golden-front-outline": 131890310455946, "key-silhouette-black": 0, "key-silhouette-white": 134655341733433 } }, leaf: { category: "nature", tags: ["folha", "natureza"], icons: { "leaf-3q": 95681378302522, "leaf-3q-outline": 77262498758496, "leaf-front": 0, "leaf-front-outline": 97826781964252, "leaf-golden-3q": 96814755594877, "leaf-golden-3q-outline": 112583670481460, "leaf-golden-front": 0, "leaf-golden-front-outline": 122150205072139, "leaf-silhouette-black": 0, "leaf-silhouette-white": 133376396407538 } }, lemon: { category: "food", tags: ["limao", "fruta"], icons: { "lemon-3q": 119408754818102, "lemon-3q-outline": 82590605843424, "lemon-front": 0, "lemon-front-outline": 107841583819049, "lemon-silhouette-black": 0, "lemon-silhouette-white": 115524304631093 } }, lightning: { category: "main", tags: ["raio", "energia", "boost", "power", "velocidade", "rapido", "flash"], icons: { "lightning-3q": 118496498487187, "lightning-3q-outline": 136587265790482, "lightning-blue-3q": 121117536369493, "lightning-blue-3q-outline": 82787094350942, "lightning-blue-front": 0, "lightning-blue-front-outline": 116787534560961, "lightning-front": 0, "lightning-front-outline": 111893236190197, "lightning-green-3q": 136204497113690, "lightning-green-3q-outline": 109130970499385, "lightning-green-front": 0, "lightning-green-front-outline": 103791084491961, "lightning-purple-3q": 79036752806246, "lightning-purple-3q-outline": 76861705378369, "lightning-purple-front": 0, "lightning-purple-front-outline": 91055087380951, "lightning-red-3q": 119488768478121, "lightning-red-3q-outline": 138185157508718, "lightning-red-front": 0, "lightning-red-front-outline": 105630412448178, "lightning-silhouette-black": 0, "lightning-silhouette-white": 128002669710683 } }, location_pin: { category: "items", tags: ["local", "mapa", "pin", "localizacao", "map", "waypoint"], icons: { "location-pin-3q": 103327389201025, "location-pin-3q-outline": 137892622168280, "location-pin-front": 0, "location-pin-front-outline": 98132764233523, "location-pin-silhouette-black": 0, "location-pin-silhouette-white": 108641425358134 } }, lock: { category: "items", tags: ["cadeado", "bloqueado", "locked", "trancado"], icons: { "lock-3q": 139418043167748, "lock-3q-outline": 86174105501609, "lock-front": 0, "lock-front-outline": 132243864978717, "lock-silhouette-black": 0, "lock-silhouette-white": 70426487521071 } }, lucky_block: { category: "items", tags: ["bloco", "sorte", "lucky", "block", "misterio", "mystery"], icons: { "lucky-block-3q": 92031354875007, "lucky-block-3q-outline": 88948096536914, "lucky-block-silhouette-black": 0, "lucky-block-silhouette-white": 102179851870095 } }, magical_teleport: { category: "exclusive", tags: ["portal", "magico", "teleporte", "magic"], icons: { "magical-teleport-blue-3q": 113103367762611, "magical-teleport-blue-3q-outline": 77745074808881, "magical-teleport-purple-3q": 127981076129401, "magical-teleport-purple-3q-outline": 78725871884213 } }, magnet: { category: "items", tags: ["ima", "magnet", "coletar", "collect"], icons: { "magnet-3q": 125554344593618, "magnet-3q-outline": 136689538740213, "magnet-front": 0, "magnet-front-outline": 88442984678918, "magnet-golden-3q": 90352700497844, "magnet-golden-3q-outline": 121770148421452, "magnet-golden-front": 0, "magnet-golden-front-outline": 95906856261008, "magnet-silhouette-black": 0, "magnet-silhouette-white": 126088669601386 } }, magnifying_glass: { category: "main", tags: ["lupa", "buscar", "search", "procurar", "zoom"], icons: { "magnifying-glass-3q": 76623817223798, "magnifying-glass-3q-outline": 90307298459606, "magnifying-glass-front": 0, "magnifying-glass-front-outline": 86561795630718, "magnifying-glass-silhouette-black": 0, "magnifying-glass-silhouette-white": 131554976170724 } }, medal: { category: "items", tags: ["medalha", "conquista", "achievement"], icons: { "medal-bronze-3q": 78621975386037, "medal-bronze-3q-outline": 119251035117290, "medal-bronze-front": 0, "medal-bronze-front-outline": 128494024354041, "medal-golden-3q": 95203687206209, "medal-golden-3q-outline": 137883289789854, "medal-golden-front": 0, "medal-golden-front-outline": 89066503025398, "medal-silhouette-black": 0, "medal-silhouette-white": 84432399946133, "medal-silver-3q": 121959691265335, "medal-silver-3q-outline": 127217689876693, "medal-silver-front": 0, "medal-silver-front-outline": 80609932773968 } }, minus: { category: "ui", tags: ["menos", "diminuir", "remover"], icons: { "minus-3q": 101825031216319, "minus-3q-outline": 93764231758080, "minus-front": 0, "minus-front-outline": 119442735666313, "minus-silhouette-black": 0, "minus-silhouette-white": 82815888867740 } }, music_off: { category: "main", tags: ["musica", "desligada", "mute", "music"], icons: { "music-off-3q": 95960945108018, "music-off-3q-outline": 132513122022344, "music-off-front": 0, "music-off-front-outline": 121924573983879, "music-off-silhouette-black": 0, "music-off-silhouette-white": 136408445335718 } }, music_on: { category: "main", tags: ["musica", "ligada", "music"], icons: { "music-on-3q": 125191146255003, "music-on-3q-outline": 94028459865718, "music-on-front": 0, "music-on-front-outline": 139335285146944, "music-on-silhouette-black": 0, "music-on-silhouette-white": 84734104408131 } }, newspaper: { category: "items", tags: ["jornal", "noticias", "news", "atualizacoes", "updates", "changelog"], icons: { "newspaper-3q": 95489358295035, "newspaper-3q-outline": 85840231630686, "newspaper-front": 0, "newspaper-front-outline": 82026928609162, "newspaper-silhouette-black": 0, "newspaper-silhouette-white": 138877185648529 } }, orange: { category: "nature", tags: ["laranja", "fruta"], icons: { "orange-3q": 80031950743274, "orange-3q-outline": 100692754617412, "orange-front": 0, "orange-front-outline": 74374113129644, "orange-silhouette-black": 0, "orange-silhouette-white": 76664044299608 } }, pancake: { category: "food", tags: ["panqueca"], icons: { "pancake-3q": 122774485058742, "pancake-3q-outline": 95799386386240, "pancake-silhouette-black": 0, "pancake-silhouette-white": 77584814913981 } }, paw: { category: "main", tags: ["pata", "pets", "pet", "animal"], icons: { "paw-3q": 90743093393689, "paw-3q-outline": 140731261495156, "paw-front": 0, "paw-front-outline": 111786955935564, "paw-golden-3q": 137688659771064, "paw-golden-3q-outline": 126917385340477, "paw-golden-front": 0, "paw-golden-front-outline": 106646630133330, "paw-silhouette-black": 0, "paw-silhouette-white": 116167013635534 } }, pencil: { category: "items", tags: ["lapis", "editar", "edit", "escrever"], icons: { "pencil-blue-3q": 133689293507473, "pencil-blue-3q-outline": 130880267033229, "pencil-silhouette-black": 0, "pencil-silhouette-white": 102860735748553, "pencil-yellow-3q": 107225120781648, "pencil-yellow-3q-outline": 86027376869808 } }, pizza: { category: "food", tags: ["pizza", "comida", "food"], icons: { "pizza-3q": 96220462912443, "pizza-3q-outline": 70538634245722, "pizza-silhouette-black": 0, "pizza-silhouette-white": 82580859560728 } }, planet: { category: "nature", tags: ["planeta", "mundo", "world", "espaco", "space"], icons: { "planet-golden-3q": 79210127630100, "planet-golden-3q-outline": 131505493738773, "planet-golden-front": 0, "planet-golden-front-outline": 87215013995281, "planet-green-3q": 121651612098326, "planet-green-3q-outline": 109797369434022, "planet-green-front": 0, "planet-green-front-outline": 109742361273268, "planet-hell-3q": 79077825198512, "planet-hell-3q-outline": 103530238063021, "planet-hell-front": 0, "planet-hell-front-outline": 135866580038148, "planet-silhouette-black": 0, "planet-silhouette-white": 104016054427572 } }, player: { category: "player", tags: ["jogador", "perfil", "profile", "avatar", "usuario", "user"], icons: { "player-3q": 95743889679586, "player-3q-outline": 127592847129271, "player-front": 0, "player-front-outline": 136273385150173, "player-silhouette-black": 0, "player-silhouette-white": 135672763406742 } }, players4: { category: "player", tags: ["grupo", "party", "equipe", "team", "jogadores", "squad", "multiplayer"], icons: { "players4-3q": 121390250702975, "players4-3q-outline": 124139215587585, "players4-front": 0, "players4-front-outline": 130086629268611, "players4-silhouette-black": 0, "players4-silhouette-white": 79613105600136 } }, plus: { category: "ui", tags: ["mais", "adicionar", "add"], icons: { "plus-3q": 92907415323392, "plus-3q-outline": 118203140980372, "plus-front": 0, "plus-front-outline": 88218461501129, "plus-silhouette-black": 0, "plus-silhouette-white": 138749029677664 } }, potion: { category: "items", tags: ["pocao", "buff", "boost", "elixir"], icons: { "potion-blue-3q": 103090992609231, "potion-blue-3q-outline": 71708134542691, "potion-green-3q": 111640555959869, "potion-green-3q-outline": 84132355146322, "potion-purple-3q": 130303978416491, "potion-purple-3q-outline": 135166285945526, "potion-red-3q": 135236534270060, "potion-red-3q-outline": 103260159820543, "potion-silhouette-black": 0, "potion-silhouette-white": 139618282145614, "potion-yellow-3q": 92692507211089, "potion-yellow-3q-outline": 124164794669265 } }, premium: { category: "currency", tags: ["premium", "assinatura", "membership"], icons: { "premium-3q": 134353658206730, "premium-3q-outline": 88830187597783, "premium-front": 0, "premium-front-outline": 139899997088124, "premium-silhouette-black": 0, "premium-silhouette-white": 93916319573380 } }, question: { category: "ui", tags: ["interrogacao", "ajuda", "help", "duvida", "faq", "misterio"], icons: { "question-3q": 92096206099207, "question-3q-outline": 86086461763072, "question-front": 0, "question-front-outline": 93656783878978, "question-silhouette-black": 0, "question-silhouette-white": 79155709071055 } }, rebirth: { category: "main", tags: ["renascer", "rebirth", "reset", "prestigio", "prestige"], icons: { "rebirth-3q": 125245187175452, "rebirth-3q-outline": 71488505601236, "rebirth-front": 0, "rebirth-front-outline": 123307277004322 } }, rip: { category: "player", tags: ["rip", "morte", "tumulo", "grave", "death"], icons: { "rip-3q": 121779069669956, "rip-3q-outline": 71846356685941, "rip-front": 0, "rip-front-outline": 132615193623248, "rip-silhouette-black": 0, "rip-silhouette-white": 125087037618372 } }, robux: { category: "currency", tags: ["robux"], icons: { "robux-golden-3q": 125568490242643, "robux-golden-3q-outline": 114575489829030, "robux-golden-front": 0, "robux-golden-front-outline": 120725863622862, "robux-green-3q": 111265418832879, "robux-green-3q-outline": 96272742088753, "robux-green-front": 0, "robux-green-front-outline": 93225271757927, "robux-silhouette-black": 0, "robux-silhouette-white": 92197017756806 } }, rocket: { category: "items", tags: ["foguete", "boost", "velocidade", "launch"], icons: { "rocket-3q": 127401401888715, "rocket-3q-outline": 136342112545233, "rocket-front": 0, "rocket-front-outline": 76877431258382, "rocket-silhouette-black": 0, "rocket-silhouette-white": 101722781755829 } }, save: { category: "main", tags: ["salvar", "disquete", "save"], icons: { "save-3q": 110398792534677, "save-3q-outline": 86702975153010, "save-front": 0, "save-front-outline": 114484924778027, "save-silhouette-black": 0, "save-silhouette-white": 77071604284351 } }, scroll: { category: "items", tags: ["pergaminho", "missao", "quest", "receita"], icons: { "scroll-3q": 116429714225092, "scroll-3q-outline": 139308566819421, "scroll-diamond-3q": 88273956673687, "scroll-diamond-3q-outline": 136132332360696, "scroll-golden-3q": 104567293802110, "scroll-golden-3q-outline": 102719080132799, "scroll-silhouette-black": 0, "scroll-silhouette-white": 132057582296918 } }, settings: { category: "main", tags: ["configuracoes", "config", "opcoes", "options", "engrenagem", "gear", "ajustes"], icons: { "settings-s1-3q": 105252800204455, "settings-s1-3q-outline": 115998721713942, "settings-s1-front": 0, "settings-s1-front-outline": 113394829344837, "settings-s2-3q": 134211960491704, "settings-s2-3q-outline": 105399276606808, "settings-s2-front": 0, "settings-s2-front-outline": 133894449056747, "settings-silhouette-black": 0, "settings-silhouette-white": 101924238819850 } }, shield: { category: "items", tags: ["escudo", "defesa", "protecao", "defense"], icons: { "shield-3q": 100460168524846, "shield-3q-outline": 104709075605354, "shield-front": 0, "shield-front-outline": 85906386337516, "shield-silhouette-black": 0, "shield-silhouette-white": 125536839113160 } }, shoe: { category: "items", tags: ["sapato", "tenis", "velocidade", "speed", "walkspeed"], icons: { "shoe-blue-3q": 137857601466587, "shoe-blue-3q-outline": 83325923039113, "shoe-red-3q": 136612506212140, "shoe-red-3q-outline": 96274686141653, "shoe-silhouette-black": 0, "shoe-silhouette-white": 88814690906935, "shoe-yellow-3q": 74149203917100, "shoe-yellow-3q-outline": 97575016595300 } }, shopping_bag: { category: "main", tags: ["sacola", "loja", "shop", "compras"], icons: { "shopping-bag-golden-3q": 111080134236244, "shopping-bag-golden-3q-outline": 104854388931785, "shopping-bag-golden-front": 0, "shopping-bag-golden-front-outline": 130607582082738, "shopping-bag-red-3q": 129812717916253, "shopping-bag-red-3q-outline": 82373607608086, "shopping-bag-red-front": 0, "shopping-bag-red-front-outline": 87641887708033, "shopping-bag-silhouette-black": 0, "shopping-bag-silhouette-white": 83105800982215 } }, shopping_cart: { category: "main", tags: ["carrinho", "loja", "shop", "store", "comprar", "buy"], icons: { "shopping-cart-golden-3q": 114568742766096, "shopping-cart-golden-3q-outline": 130352804896567, "shopping-cart-golden-front": 0, "shopping-cart-golden-front-outline": 122793751503236, "shopping-cart-red-3q": 132205390541859, "shopping-cart-red-3q-outline": 80328888416648, "shopping-cart-red-front": 0, "shopping-cart-red-front-outline": 110479456074866, "shopping-cart-silhouette-black": 0, "shopping-cart-silhouette-white": 85289448540145 } }, shovel: { category: "items", tags: ["pa", "cavar", "dig"], icons: { "shovel-3q": 78927494184275, "shovel-3q-outline": 133443596332418, "shovel-front": 0, "shovel-front-outline": 72890866641931, "shovel-silhouette-black": 0, "shovel-silhouette-white": 129071588163801 } }, skip: { category: "ui", tags: ["pular", "skip", "avancar", "next"], icons: { "skip-3q": 82277616012533, "skip-3q-outline": 88199671220880, "skip-front": 0, "skip-front-outline": 72001750449047, "skip-silhouette-black": 0, "skip-silhouette-white": 75352546741734 } }, skull: { category: "player", tags: ["caveira", "morte", "perigo", "danger", "kill", "abates"], icons: { "skull-3q": 104317255481232, "skull-3q-outline": 95290638758593, "skull-front": 0, "skull-front-outline": 101299180982329, "skull-silhouette-black": 0, "skull-silhouette-white": 76532581224464, "skull-white-3q": 86119013071647, "skull-white-3q-outline": 136706228878450, "skull-white-front": 0, "skull-white-front-outline": 103860552553714 } }, sound_off: { category: "main", tags: ["som", "desligado", "mudo", "mute"], icons: { "sound-off-flat": 103284931571835, "sound-off-flat-outline": 122577670510232, "sound-off-silhouette-black": 0, "sound-off-silhouette-white": 93349021372579 } }, sound_on: { category: "main", tags: ["som", "ligado", "audio", "volume", "sfx"], icons: { "sound-on-flat": 113084581555825, "sound-on-flat-outline": 90285956393630, "sound-on-silhouette-black": 0, "sound-on-silhouette-white": 124862030795812 } }, star: { category: "main", tags: ["estrela", "favorito", "rating", "xp", "level", "nivel", "rank"], icons: { "star-blue-3q": 78366218327224, "star-blue-3q-outline": 137957192897570, "star-blue-front": 0, "star-blue-front-outline": 90353170826184, "star-golden-3q": 129175284029994, "star-golden-3q-outline": 95053830104108, "star-golden-front": 0, "star-golden-front-outline": 88062465630682, "star-green-3q": 114352625832761, "star-green-3q-outline": 138491368127750, "star-green-front": 0, "star-green-front-outline": 73460958901055, "star-purple-3q": 78424879355716, "star-purple-3q-alt": 120721975275985, "star-purple-3q-outline": 103831365305368, "star-purple-front": 0, "star-red-3q": 133888669262996, "star-red-3q-outline": 116331738046415, "star-red-front": 0, "star-red-front-outline": 137864596298995, "star-silhouette-black": 0, "star-silhouette-white": 107720818540875 } }, stats: { category: "main", tags: ["estatisticas", "status", "graficos", "stats", "dados"], icons: { "stats-3q": 97748026768335, "stats-3q-outline": 135533315575557, "stats-front": 0, "stats-front-outline": 98391487038998, "stats-silhouette-black": 0, "stats-silhouette-white": 93644146466851 } }, strawberry: { category: "nature", tags: ["morango", "fruta"], icons: { "strawberry-3q": 122737989257311, "strawberry-3q-outline": 96071001537092, "strawberry-front": 0, "strawberry-front-outline": 73158283990289, "strawberry-silhouette-black": 0, "strawberry-silhouette-white": 139122077943042 } }, sword: { category: "items", tags: ["espada", "ataque", "attack", "combate", "arma", "weapon"], icons: { "sword-3q": 98188383800461, "sword-3q-outline": 115347836272079, "sword-front": 0, "sword-front-outline": 87577657080104, "sword-silhouette-black": 0, "sword-silhouette-white": 100002801308390 } }, target: { category: "items", tags: ["alvo", "objetivo", "mira", "goal"], icons: { "target-3q": 137401558054149, "target-3q-outline": 71370029823271, "target-front": 0, "target-front-outline": 115209897143300, "target-golden-3q": 123685099025425, "target-golden-3q-outline": 88480836034360, "target-golden-front": 0, "target-golden-front-outline": 124292950624742, "target-silhouette-black": 0, "target-silhouette-white": 124423148473325 } }, teleporter: { category: "items", tags: ["teleporte", "teleporter"], icons: { "teleporter-3q": 102170688773236, "teleporter-3q-outline": 120892435165067, "teleporter-front": 0, "teleporter-front-outline": 89477660035331, "teleporter-silhouette-black": 0, "teleporter-silhouette-white": 107517196533399 } }, thunderstorm: { category: "nature", tags: ["tempestade", "chuva", "storm", "clima"], icons: { "thunderstorm-3q": 114715984738396, "thunderstorm-3q-outline": 107090147266143, "thunderstorm-front": 0, "thunderstorm-front-outline": 104777426547170, "thunderstorm-silhouette-black": 0, "thunderstorm-silhouette-white": 98003517537685 } }, ticket: { category: "currency", tags: ["ticket", "ingresso", "bilhete", "cupom", "token"], icons: { "ticket-diamond-3q": 111257850288979, "ticket-diamond-3q-outline": 135473481615103, "ticket-diamond-front": 0, "ticket-diamond-front-outline": 71550624065158, "ticket-golden-3q": 117404797592764, "ticket-golden-3q-outline": 102804591827308, "ticket-golden-front": 0, "ticket-golden-front-outline": 83780149547630, "ticket-silhouette-black": 0, "ticket-silhouette-white": 140299059832435, "ticket-silver-3q": 128345816211854, "ticket-silver-3q-outline": 113513190209155, "ticket-silver-front": 0, "ticket-silver-front-outline": 122573984676754 } }, toilet_with_head: { category: "exclusive", tags: ["meme"], restricted: true, icons: { "toilet-with-head-3q": 0, "toilet-with-head-3q-outline": 0 } }, torch: { category: "items", tags: ["tocha", "luz", "fogo"], icons: { "torch-3q": 128431966995766, "torch-3q-outline": 84204973328843, "torch-front": 0, "torch-front-outline": 111966030005723, "torch-green-3q": 106063902773318, "torch-green-3q-outline": 112457319356425, "torch-green-front": 0, "torch-green-front-outline": 126335996546808, "torch-purple-3q": 93111684329482, "torch-purple-3q-outline": 125125769579795, "torch-purple-front": 0, "torch-purple-front-outline": 71444207006158, "torch-silhouette-black": 0, "torch-silhouette-white": 78443010438403 } }, trade: { category: "main", tags: ["troca", "trocar", "trade", "trading"], icons: { "trade-3q": 112883038733182, "trade-3q-outline": 78505432630488, "trade-front": 0, "trade-front-outline": 122833034939898, "trade-silhouette-black": 0, "trade-silhouette-white": 87017439222556 } }, trail: { category: "exclusive", tags: ["rastro", "trilha", "trail"], icons: { "trail-blue-3q": 113800034898513, "trail-blue-3q-outline": 106170810246721, "trail-green-3q": 106455871759607, "trail-green-3q-outline": 108249113585025, "trail-purple-3q": 131115229916250, "trail-purple-3q-outline": 136574588973071, "trail-red-3q": 135982875391109, "trail-red-3q-outline": 138065384085260, "trail-yellow-3q": 77722424627345, "trail-yellow-3q-outline": 117637507033472 } }, trash_can: { category: "main", tags: ["lixeira", "deletar", "delete", "apagar", "excluir", "remover"], icons: { "trash-can-3q": 138424995585226, "trash-can-3q-outline": 80219651001252, "trash-can-front": 0, "trash-can-front-outline": 119078710985971, "trash-can-silhouette-black": 0, "trash-can-silhouette-white": 132841835499233 } }, trophy: { category: "items", tags: ["trofeu", "vitoria", "ranking", "leaderboard", "win", "campeao"], icons: { "trophy-bronze-3q": 77585950642131, "trophy-bronze-3q-outline": 139949576832264, "trophy-golden-3q": 118356890134798, "trophy-golden-3q-outline": 109803280397056, "trophy-silhouette-black": 0, "trophy-silhouette-white": 130379075567430, "trophy-silver-3q": 103576296856054, "trophy-silver-3q-outline": 121786294994913 } }, tung: { category: "exclusive", tags: ["meme"], restricted: true, icons: { "tung-flat": 0, "tung-flat-outline": 0 } }, twitter: { category: "social", tags: ["twitter"], restricted: true, icons: { "twitter-3q": 0, "twitter-3q-outline": 0, "twitter-front": 0, "twitter-front-outline": 0, "twitter-silhouette-black": 0, "twitter-silhouette-white": 0 } }, unlock: { category: "items", tags: ["cadeado", "aberto", "desbloqueado", "unlocked", "liberado"], icons: { "unlock-3q": 80277180132316, "unlock-3q-outline": 70958334596711, "unlock-front": 0, "unlock-front-outline": 135379265700604, "unlock-silhouette-black": 0, "unlock-silhouette-white": 83255408546578 } }, upgrade: { category: "main", tags: ["melhorar", "upgrade", "evoluir", "up", "level"], icons: { "upgrade-golden-3q": 94788704978192, "upgrade-golden-3q-outline": 110851375191762, "upgrade-golden-front": 0, "upgrade-golden-front-outline": 79669737194183, "upgrade-green-3q": 76835038398080, "upgrade-green-3q-outline": 133930943798353, "upgrade-green-front": 0, "upgrade-green-front-outline": 118489534766960, "upgrade-silhouette-black": 0, "upgrade-silhouette-white": 79417093190401 } }, verify: { category: "main", tags: ["verificado", "check", "confirmado", "selo", "badge"], icons: { "verify-3q": 75353847330744, "verify-3q-outline": 133230159958990, "verify-front": 0, "verify-front-outline": 82070096551474, "verify-silhouette-black": 0, "verify-silhouette-white": 88418571488950 } }, vip: { category: "exclusive", tags: ["vip", "gamepass", "passe", "premium"], icons: { "vip-3q": 118163263745184, "vip-3q-outline": 129597383604373 } }, warning: { category: "ui", tags: ["aviso", "alerta", "perigo", "cuidado"], icons: { "warning-3q": 134874187047995, "warning-3q-outline": 134425395412200, "warning-front": 0, "warning-front-outline": 80344950705359, "warning-silhouette-black": 0, "warning-silhouette-white": 85892890919192 } }, wheat: { category: "nature", tags: ["trigo", "colheita", "fazenda", "farm", "plantacao"], icons: { "wheat-3q": 94908226538948, "wheat-3q-outline": 128470116619929, "wheat-front": 0, "wheat-front-outline": 135075280532492, "wheat-silhouette-black": 0, "wheat-silhouette-white": 101616961243423 } }, wheel: { category: "main", tags: ["roleta", "roda", "sorte", "spin", "girar"], icons: { "wheel-3q": 82628825976972, "wheel-3q-outline": 126851844144899, "wheel-front": 0, "wheel-front-outline": 121802653144838, "wheel-silhouette-black": 0, "wheel-silhouette-white": 104864843234188 } }, x: { category: "ui", tags: ["x", "fechar", "erro", "errado", "cancelar"], icons: { "x-3q": 122603556604712, "x-3q-outline": 73602474463923, "x-front": 0, "x-front-outline": 73258746391964, "x-silhouette-black": 0, "x-silhouette-white": 110334898702567 } }, x_social: { category: "social", tags: ["x", "twitter"], restricted: true, icons: { "x-social-3q": 0, "x-social-3q-outline": 0, "x-social-front": 0, "x-social-front-outline": 0, "x-social-silhouette-black": 0, "x-social-silhouette-white": 0 } } } };
+
+// packages/shared/src/icon-library.ts
+var CONCEPTS = icons_default.concepts;
+var ICON_BUCKET = icons_default.bucket;
+var norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+function parseId(concept, id, assetId) {
+  const prefix = concept.replace(/_/g, "-") + "-";
+  const tokens = id.slice(prefix.length).split("-");
+  const alt = tokens[tokens.length - 1] === "alt";
+  if (alt) tokens.pop();
+  let set2 = null;
+  if (/^s\d$/.test(tokens[0] ?? "")) set2 = tokens.shift().slice(1);
+  const s = tokens.indexOf("silhouette");
+  if (s >= 0) {
+    const variant = tokens.slice(0, s).join("_") || null;
+    return { id, concept, set: set2, variant, view: "flat", outline: false, silhouette: tokens[s + 1] === "black" ? "black" : "white", alt, assetId };
+  }
+  const outline = tokens[tokens.length - 1] === "outline";
+  if (outline) tokens.pop();
+  const view = tokens.pop() ?? "flat";
+  return { id, concept, set: set2, variant: tokens.join("_") || null, view, outline, silhouette: null, alt, assetId };
+}
+var INFO = new Map(
+  Object.entries(CONCEPTS).map(([concept, entry]) => [
+    concept,
+    Object.entries(entry.icons).map(([id, assetId]) => parseId(concept, id, assetId))
+  ])
+);
+var BY_ID = new Map([...INFO.values()].flat().map((i) => [i.id, i]));
+var TAG_INDEX = /* @__PURE__ */ new Map();
+for (const [concept, entry] of Object.entries(CONCEPTS)) {
+  for (const tag of [concept, ...entry.tags]) {
+    const key = norm(tag);
+    TAG_INDEX.set(key, [...TAG_INDEX.get(key) ?? [], concept]);
+  }
+}
+function findIconConcept(word, includeRestricted = false) {
+  const key = norm(word);
+  const ok = (c) => !!c && !!CONCEPTS[c] && (includeRestricted || !CONCEPTS[c].restricted);
+  const singular = (t) => t.replace(/(?<=[a-z]{3})s$/, "");
+  if (ok(key)) return key;
+  if (ok(singular(key))) return singular(key);
+  for (const k of [key, singular(key)]) {
+    const hit = TAG_INDEX.get(k)?.find((c) => ok(c));
+    if (hit) return hit;
+  }
+  const tokens = key.split("_").filter(Boolean);
+  for (const t of [...tokens].reverse()) {
+    if (ok(t)) return t;
+    if (ok(singular(t))) return singular(t);
+  }
+  const votes = /* @__PURE__ */ new Map();
+  for (const t of tokens)
+    for (const c of /* @__PURE__ */ new Set([...TAG_INDEX.get(t) ?? [], ...TAG_INDEX.get(singular(t)) ?? []]))
+      if (ok(c)) votes.set(c, (votes.get(c) ?? 0) + 1);
+  return [...votes].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
+// packages/shared/src/ui-library.ts
+var UI_LIBRARY = [
+  { id: "ui_rays", assetId: 111943703607898, description: "Soft sunburst: 16 tapered rays around an empty center. Rotating sunburst behind shop items and rewards." },
+  { id: "ui_glow", assetId: 89017572916550, description: "Radial soft glow. Pulsating glow behind items, hover glow, aura behind rewards." },
+  { id: "ui_ring", assetId: 82052178133194, description: "Thin soft ring. Shockwave pulses from an item." },
+  { id: "ui_sparkle", assetId: 107752745951076, description: "4-point star sparkle with a bright core. Sparkles around premium items, level-up stars." },
+  { id: "ui_dot", assetId: 70432455474178, description: "Soft round dot. Orbiting particles, magic dust." },
+  { id: "ui_circle", assetId: 79867623376906, description: "Filled circle with an anti-aliased edge. Click ripples, round badges." },
+  { id: "ui_confetti", assetId: 109013467786595, description: "Small rounded ribbon strip. Confetti bursts (tinted per piece)." },
+  { id: "ui_shadow", assetId: 126333595456494, description: "Soft rounded-rectangle drop shadow, 9-slice.", slice: [96, 96, 160, 160] },
+  { id: "ui_pattern_dots", assetId: 124764432727016, tile: 64, description: "Seamless polka dots. Playful panel pattern." },
+  { id: "ui_pattern_stars", assetId: 112941700279929, tile: 96, description: "Seamless small stars and dots. Kids/simulator panel pattern." },
+  { id: "ui_pattern_stripes", assetId: 100891194315526, tile: 64, description: "Seamless diagonal stripes. Sporty, casual or premium banners (marquee)." },
+  { id: "ui_pattern_hex", assetId: 70539774193898, tile: 96, description: "Seamless hexagon grid. Sci-fi panels." },
+  { id: "ui_pattern_grid", assetId: 92345249795067, tile: 64, description: "Seamless thin square grid. Clean or tech panels." },
+  { id: "ui_pattern_noise", assetId: 117798471592522, tile: 128, description: "Seamless soft grunge noise. Horror and rustic panels." }
+];
+var byId = new Map(UI_LIBRARY.map((t) => [t.id, t]));
+var UI_PATTERNS = ["dots", "stars", "stripes", "hex", "grid", "noise"];
+
+// packages/shared/src/gui-v2.ts
+var IconSpec = external_exports.union([
+  external_exports.string().min(1).max(60),
+  external_exports.object({
+    library: external_exports.string().min(1).max(40),
+    color: external_exports.string().max(20).optional(),
+    view: external_exports.enum(["3q", "front", "flat"]).optional(),
+    outline: external_exports.boolean().optional(),
+    silhouette: external_exports.enum(["white", "black"]).optional()
+  }),
+  external_exports.object({ texture: external_exports.string().min(1).max(40) })
+]);
+var Currency = external_exports.enum(["robux", "coins", "gems", "cash", "tickets", "free", "custom"]);
+var Price = external_exports.object({
+  currency: Currency,
+  amount: external_exports.union([external_exports.number().nonnegative(), external_exports.string().max(16)]).optional(),
+  /** Struck-through original price for offers. */
+  old: external_exports.union([external_exports.number().nonnegative(), external_exports.string().max(16)]).optional(),
+  /** Icon for currency "custom" (or to override the default coin/gem icon). */
+  icon: IconSpec.optional()
+});
+var Rarity = external_exports.enum(["common", "uncommon", "rare", "epic", "legendary", "mythic", "secret"]);
+var ShopFx = external_exports.enum(["sunburst", "glow", "sparkles", "shine", "border", "shockwave", "orbit", "float", "rainbow"]);
+var ButtonVariant = external_exports.enum(["confirm", "buy", "cancel", "info", "premium", "special", "neutral"]);
+var Name = InstanceName.optional();
+var Action = external_exports.string().regex(/^(open|toggle|close|tab|buy|select|switch|search)(:[A-Za-z][A-Za-z0-9_]*)?$/, "action is open:<Panel>, toggle:<Panel>, close, tab:<Page>, buy or select").optional();
+var Feedback = external_exports.object({
+  hover: external_exports.enum(["scale", "lift", "tilt", "glow", "none"]).optional(),
+  press: external_exports.enum(["shrink", "press3d", "none"]).optional(),
+  click: external_exports.enum(["bounce", "ripple", "flash", "none"]).optional()
+}).optional();
+var Fx = external_exports.array(ShopFx).max(5).optional();
+var ButtonSchema = external_exports.object({
+  type: external_exports.literal("Button"),
+  name: Name,
+  label: external_exports.string().max(40).optional(),
+  icon: IconSpec.optional(),
+  variant: ButtonVariant.optional(),
+  size: external_exports.enum(["sm", "md", "lg"]).optional(),
+  width: external_exports.number().min(40).max(600).optional(),
+  price: Price.optional(),
+  action: Action,
+  productId: external_exports.int().positive().optional(),
+  gamePassId: external_exports.int().positive().optional(),
+  pulse: external_exports.boolean().optional(),
+  shine: external_exports.boolean().optional(),
+  feedback: Feedback
+});
+var Component = external_exports.lazy(
+  () => external_exports.discriminatedUnion("type", [
+    external_exports.object({
+      type: external_exports.literal("Text"),
+      name: Name,
+      text: external_exports.string().max(240),
+      size: external_exports.enum(["sm", "md", "lg", "xl"]).optional(),
+      variant: external_exports.enum(["title", "body"]).optional(),
+      color: Hex.optional(),
+      align: external_exports.enum(["left", "center", "right"]).optional(),
+      lines: external_exports.int().min(1).max(6).optional()
+    }),
+    external_exports.object({ type: external_exports.literal("Icon"), name: Name, icon: IconSpec, size: external_exports.number().min(16).max(260).optional(), anim: external_exports.enum(["float", "pulse", "spin", "wiggle", "none"]).optional(), fx: Fx }),
+    external_exports.object({ type: external_exports.literal("Image"), name: Name, texture: external_exports.string().max(40), width: external_exports.number().min(16).max(800), height: external_exports.number().min(16).max(600), anim: external_exports.enum(["float", "pulse", "none"]).optional() }),
+    ButtonSchema,
+    external_exports.object({
+      type: external_exports.literal("IconButton"),
+      name: Name,
+      icon: IconSpec,
+      label: external_exports.string().max(24).optional(),
+      opens: InstanceName.optional(),
+      action: Action,
+      badge: external_exports.union([external_exports.int().min(0).max(999), external_exports.literal("!")]).optional(),
+      color: Hex.optional(),
+      shape: external_exports.enum(["square", "circle"]).optional(),
+      size: external_exports.number().min(40).max(140).optional()
+    }),
+    external_exports.object({ type: external_exports.literal("CurrencyPill"), name: Name, icon: IconSpec, value: external_exports.string().max(20), color: Hex.optional(), plus: external_exports.boolean().optional(), opens: InstanceName.optional(), width: external_exports.number().min(100).max(360).optional() }),
+    external_exports.object({ type: external_exports.literal("ProgressBar"), name: Name, value: external_exports.number().min(0).max(1), label: external_exports.string().max(40).optional(), color: Hex.optional(), width: external_exports.number().min(60).max(800).optional() }),
+    external_exports.object({ type: external_exports.literal("Toggle"), name: Name, label: external_exports.string().max(40), on: external_exports.boolean().optional() }),
+    external_exports.object({ type: external_exports.literal("Slider"), name: Name, label: external_exports.string().max(40), value: external_exports.number().min(0).max(1).optional(), color: Hex.optional() }),
+    external_exports.object({ type: external_exports.literal("SearchBox"), name: Name, placeholder: external_exports.string().max(40).optional(), target: InstanceName.optional() }),
+    external_exports.object({
+      type: external_exports.literal("ItemSlot"),
+      name: Name,
+      item: external_exports.string().max(40),
+      icon: IconSpec,
+      rarity: Rarity.optional(),
+      count: external_exports.string().max(10).optional(),
+      selected: external_exports.boolean().optional(),
+      locked: external_exports.boolean().optional(),
+      equipped: external_exports.boolean().optional(),
+      description: external_exports.string().max(240).optional(),
+      price: Price.optional(),
+      fx: Fx
+    }),
+    external_exports.object({
+      type: external_exports.literal("ShopCard"),
+      name: Name,
+      title: external_exports.string().max(40),
+      icon: IconSpec.optional(),
+      price: Price,
+      ribbon: external_exports.string().max(20).optional(),
+      highlight: external_exports.boolean().optional(),
+      rarity: Rarity.optional(),
+      color: Hex.optional(),
+      amount: external_exports.string().max(16).optional(),
+      bundle: external_exports.array(external_exports.object({ icon: IconSpec, amount: external_exports.string().max(10) })).max(4).optional(),
+      fx: Fx,
+      productId: external_exports.int().positive().optional(),
+      gamePassId: external_exports.int().positive().optional(),
+      wide: external_exports.boolean().optional(),
+      description: external_exports.string().max(120).optional()
+    }),
+    external_exports.object({ type: external_exports.literal("StatRow"), name: Name, icon: IconSpec, label: external_exports.string().max(40), value: external_exports.string().max(24) }),
+    external_exports.object({
+      type: external_exports.literal("QuestRow"),
+      name: Name,
+      title: external_exports.string().max(60),
+      progress: external_exports.number().min(0).max(1),
+      reward: external_exports.string().max(20).optional(),
+      rewardIcon: IconSpec.optional(),
+      done: external_exports.boolean().optional()
+    }),
+    external_exports.object({ type: external_exports.literal("Ribbon"), name: Name, text: external_exports.string().max(40), color: Hex.optional() }),
+    external_exports.object({ type: external_exports.literal("Timer"), name: Name, text: external_exports.string().max(24), color: Hex.optional() }),
+    external_exports.object({
+      type: external_exports.literal("DetailsPane"),
+      name: Name,
+      icon: IconSpec,
+      title: external_exports.string().max(40),
+      description: external_exports.string().max(300),
+      actions: external_exports.array(ButtonSchema).max(3).optional(),
+      width: external_exports.number().min(160).max(420).optional()
+    }),
+    external_exports.object({ type: external_exports.literal("Divider"), name: Name }),
+    external_exports.object({ type: external_exports.literal("Spacer"), name: Name, size: external_exports.number().min(2).max(200).optional() }),
+    external_exports.object({ type: external_exports.literal("Row"), name: Name, children: external_exports.array(Component).max(12), gap: external_exports.number().min(0).max(60).optional(), align: external_exports.enum(["start", "center", "end", "between"]).optional(), height: external_exports.number().min(20).max(600).optional() }),
+    external_exports.object({ type: external_exports.literal("Column"), name: Name, children: external_exports.array(Component).max(16), gap: external_exports.number().min(0).max(60).optional(), align: external_exports.enum(["start", "center", "end"]).optional(), width: external_exports.number().min(60).max(900).optional() }),
+    external_exports.object({
+      type: external_exports.literal("Grid"),
+      name: Name,
+      children: external_exports.array(Component).max(40),
+      columns: external_exports.int().min(1).max(8),
+      aspect: external_exports.number().min(0.4).max(3).optional(),
+      gap: external_exports.number().min(0).max(40).optional(),
+      scroll: external_exports.boolean().optional(),
+      height: external_exports.number().min(60).max(700).optional()
+    }),
+    external_exports.object({ type: external_exports.literal("Scroll"), name: Name, children: external_exports.array(Component).max(30), height: external_exports.number().min(60).max(700).optional(), gap: external_exports.number().min(0).max(40).optional() }),
+    external_exports.object({
+      type: external_exports.literal("Tabs"),
+      name: Name,
+      tabs: external_exports.array(external_exports.object({ name: InstanceName, label: external_exports.string().max(24), icon: IconSpec.optional(), content: Component })).min(2).max(6),
+      default: InstanceName.optional()
+    })
+  ])
+);
+var PanelSize = external_exports.union([external_exports.enum(["sm", "md", "lg", "xl"]), external_exports.tuple([external_exports.number().min(240).max(1100), external_exports.number().min(160).max(660)])]);
+var OpenStyle = external_exports.enum(["pop", "elastic", "drop", "fade", "slideUp", "slideDown", "slideLeft", "slideRight"]);
+var GuiPanel = external_exports.object({
+  name: InstanceName,
+  title: external_exports.string().max(40),
+  icon: IconSpec.optional(),
+  size: PanelSize.default("md"),
+  position: external_exports.enum(["center", "left", "right"]).default("center"),
+  close: external_exports.boolean().default(true),
+  open: OpenStyle.optional(),
+  /** Darken the game behind the panel. */
+  dim: external_exports.boolean().default(true),
+  /** Blur the 3D world behind (shops, rewards). */
+  blur: external_exports.boolean().default(false),
+  /** Narrow the camera field of view while open. */
+  fov: external_exports.boolean().default(false),
+  startOpen: external_exports.boolean().default(false),
+  /** Shop panels get premium effects on paid items automatically. */
+  shop: external_exports.boolean().default(false),
+  /** Reward popup: elastic open, sunburst behind the main icon. */
+  reward: external_exports.boolean().default(false),
+  pattern: external_exports.union([external_exports.enum(UI_PATTERNS), external_exports.literal("none")]).optional(),
+  content: Component,
+  footer: Component.optional()
+});
+var HudAnchor = external_exports.enum(["left", "right", "top", "bottom", "topLeft", "topRight", "bottomLeft", "bottomRight"]);
+var HudCluster = external_exports.object({
+  name: InstanceName,
+  anchor: HudAnchor,
+  layout: external_exports.enum(["column", "row", "grid"]).default("column"),
+  columns: external_exports.int().min(1).max(4).default(2),
+  gap: external_exports.number().min(0).max(40).default(10),
+  enter: external_exports.enum(["slide", "pop", "none"]).default("slide"),
+  items: external_exports.array(Component).min(1).max(16)
+});
+var GuiTexture = external_exports.object({
+  id: external_exports.string().regex(/^[a-z0-9_]+$/, "texture id must be snake_case").max(40),
+  purpose: external_exports.string().max(200),
+  prompt: external_exports.string().min(10).max(2e3),
+  /** icon: item icon in the pack style · art: special art (offer character, banner) · pattern: tintable tile. */
+  role: external_exports.enum(["icon", "art", "pattern"]).default("icon"),
+  aspect: AspectRatio.default("1:1"),
+  transparent: external_exports.boolean().default(true),
+  colorable: external_exports.boolean().optional()
+});
+var PaletteOverride = external_exports.object(Object.fromEntries(KIT_COLOR_ROLES.map((r) => [r, Hex.optional()])));
+var GuiBlueprintV2 = external_exports.object({
+  kind: external_exports.literal("gui"),
+  version: external_exports.literal(2),
+  name: InstanceName,
+  title: external_exports.string().max(80),
+  description: external_exports.string().max(600),
+  kit: GuiKitId,
+  theme: external_exports.object({
+    style: GuiStyle.optional(),
+    audience: GuiAudience.optional(),
+    titleFont: GuiFont.optional(),
+    bodyFont: GuiFont.optional(),
+    /** Colours from the game that replace the kit's (shapes stay). */
+    palette: PaletteOverride.optional()
+  }).default({}),
+  /** fullscreen = main menu or loading screen: a backdrop covers the whole screen. */
+  screen: external_exports.enum(["overlay", "fullscreen"]).default("overlay"),
+  backdrop: external_exports.object({
+    color: Hex,
+    pattern: external_exports.enum(UI_PATTERNS).optional(),
+    texture: external_exports.string().max(40).optional(),
+    motion: external_exports.enum(["none", "scroll"]).default("none")
+  }).optional(),
+  hud: external_exports.array(HudCluster).max(6).default([]),
+  panels: external_exports.array(GuiPanel).max(10).default([]),
+  textures: external_exports.array(GuiTexture).max(80).default([]),
+  interactions: external_exports.array(external_exports.object({ node: external_exports.string().max(60), behavior: external_exports.string().max(300) })).max(30).default([]),
+  integrationNotes: external_exports.string().max(2e3)
+}).superRefine((bp, ctx) => {
+  if (!bp.hud.length && !bp.panels.length)
+    ctx.addIssue({ code: "custom", message: "add at least one HUD cluster or one panel", path: ["panels"] });
+  if (bp.backdrop && bp.screen !== "fullscreen")
+    ctx.addIssue({ code: "custom", message: 'a backdrop only exists on screen "fullscreen" (menus, loading); overlays never cover the game', path: ["backdrop"] });
+  const kit = GUI_KITS[bp.kit];
+  if (bp.theme.titleFont && !kit.fonts.titles.includes(bp.theme.titleFont))
+    ctx.addIssue({ code: "custom", message: `titleFont must be one of the ${bp.kit} kit's: ${kit.fonts.titles.join(", ")}`, path: ["theme", "titleFont"] });
+  if (bp.theme.bodyFont && !kit.fonts.bodies.includes(bp.theme.bodyFont))
+    ctx.addIssue({ code: "custom", message: `bodyFont must be one of the ${bp.kit} kit's: ${kit.fonts.bodies.join(", ")}`, path: ["theme", "bodyFont"] });
+  const panelNames = /* @__PURE__ */ new Set();
+  bp.panels.forEach((p, i) => {
+    if (panelNames.has(p.name)) ctx.addIssue({ code: "custom", message: `duplicate panel name "${p.name}"`, path: ["panels", i, "name"] });
+    panelNames.add(p.name);
+  });
+  const textureRefs = [];
+  if (bp.backdrop?.texture) textureRefs.push({ id: bp.backdrop.texture, path: ["backdrop", "texture"] });
+  let count = 0;
+  const checkIcon = (spec, path) => {
+    if (spec === void 0) return;
+    const tex = typeof spec === "string" ? spec.match(/^tex:(.+)$/)?.[1] : "texture" in spec ? spec.texture : void 0;
+    if (tex) {
+      textureRefs.push({ id: tex, path });
+      return;
+    }
+    const concept = typeof spec === "string" ? spec.split(":")[0] : "library" in spec ? spec.library : "";
+    if (!findIconConcept(concept))
+      ctx.addIssue({
+        code: "custom",
+        message: `"${concept}" is not in the icon library: use a listed concept or declare a generated texture (role "icon") and write "tex:<id>"`,
+        path
+      });
+  };
+  const checkTarget = (target, path) => {
+    if (target && !panelNames.has(target))
+      ctx.addIssue({ code: "custom", message: `"${target}" is not a panel name (${[...panelNames].join(", ") || "no panels"})`, path });
+  };
+  const checkAction = (action, path) => {
+    const m = action?.match(/^(open|toggle):(.+)$/);
+    if (m) checkTarget(m[2], path);
+  };
+  const walk2 = (c, path, depth) => {
+    count++;
+    if (depth > 9) ctx.addIssue({ code: "custom", message: "components nest too deep (max 9 levels)", path });
+    switch (c.type) {
+      case "Icon":
+      case "StatRow":
+      case "ItemSlot":
+      case "DetailsPane":
+        checkIcon(c.icon, [...path, "icon"]);
+        if (c.type === "ItemSlot") checkIcon(c.price?.icon, [...path, "price", "icon"]);
+        if (c.type === "DetailsPane") c.actions?.forEach((a, i) => walk2(a, [...path, "actions", i], depth + 1));
+        break;
+      case "Image":
+        textureRefs.push({ id: c.texture, path: [...path, "texture"] });
+        break;
+      case "Button":
+        checkIcon(c.icon, [...path, "icon"]);
+        checkIcon(c.price?.icon, [...path, "price", "icon"]);
+        checkAction(c.action, [...path, "action"]);
+        break;
+      case "IconButton":
+        checkIcon(c.icon, [...path, "icon"]);
+        checkTarget(c.opens, [...path, "opens"]);
+        checkAction(c.action, [...path, "action"]);
+        break;
+      case "CurrencyPill":
+        checkIcon(c.icon, [...path, "icon"]);
+        checkTarget(c.opens, [...path, "opens"]);
+        break;
+      case "ShopCard":
+        checkIcon(c.icon, [...path, "icon"]);
+        checkIcon(c.price.icon, [...path, "price", "icon"]);
+        c.bundle?.forEach((b, i) => checkIcon(b.icon, [...path, "bundle", i, "icon"]));
+        break;
+      case "QuestRow":
+        checkIcon(c.rewardIcon, [...path, "rewardIcon"]);
+        break;
+      case "Row":
+      case "Column":
+      case "Grid":
+      case "Scroll":
+        c.children.forEach((ch, i) => walk2(ch, [...path, "children", i], depth + 1));
+        break;
+      case "Tabs":
+        c.tabs.forEach((t, i) => {
+          checkIcon(t.icon, [...path, "tabs", i, "icon"]);
+          walk2(t.content, [...path, "tabs", i, "content"], depth + 1);
+        });
+        break;
+    }
+  };
+  bp.hud.forEach((h, i) => h.items.forEach((c, j) => walk2(c, ["hud", i, "items", j], 1)));
+  bp.panels.forEach((p, i) => {
+    checkIcon(p.icon, ["panels", i, "icon"]);
+    walk2(p.content, ["panels", i, "content"], 1);
+    if (p.footer) walk2(p.footer, ["panels", i, "footer"], 1);
+  });
+  if (count > 400) ctx.addIssue({ code: "custom", message: `too many components (${count}); keep an interface under 400`, path: ["panels"] });
+  checkTextureRefs(ctx, bp.textures, textureRefs);
+});
+
+// packages/shared/src/icon.ts
+var IconBlueprint = external_exports.object({
+  kind: external_exports.literal("icon"),
+  name: InstanceName,
+  title: external_exports.string().max(80),
+  description: external_exports.string().max(600),
+  /** Style shared by every icon, appended to each prompt for consistency. */
+  style: external_exports.string().min(10).max(500),
+  textures: external_exports.array(TextureSpec).min(1).max(12),
+  integrationNotes: external_exports.string().max(1500)
+}).superRefine((bp, ctx) => checkTextureRefs(ctx, bp.textures, []));
+
+// packages/shared/src/library.ts
+var TEXTURE_LIBRARY = [
+  { id: "lib_glow_soft", assetId: 115403312387151, description: "Very soft round glow, gaussian falloff to zero. Core glows, light blooms, auras' inner glow, magic orbs." },
+  { id: "lib_glow_core", assetId: 112629928187659, description: "Hot tight white core with a wide faint halo. Impact flashes, muzzle flashes, energy ball cores." },
+  { id: "lib_dot", assetId: 124109170546767, description: "Small round dot with a short soft edge. Embers, sparkles, dust motes, floating particles." },
+  { id: "lib_star_flare", assetId: 95206206061594, description: "4-point star flare with thin rays and a bright center. Impact flashes, twinkles, hit sparks (FacingCamera)." },
+  { id: "lib_ring", assetId: 74322041040397, description: "Thin soft ring, empty center. Shockwaves (VelocityPerpendicular or FacingCamera with growing size)." },
+  { id: "lib_ring_rough", assetId: 110606253555807, description: "Thick ring with a noisy, wind-blown outer edge. Ground shockwaves, energy blasts, dust rings." },
+  { id: "lib_burst_lines", assetId: 99442017658363, description: "Anime radial speed lines bursting from an empty center. Anime punch impacts, power-up bursts." },
+  { id: "lib_spark", assetId: 76396336481361, description: "Thin vertical streak, bright head tapering to a tail, points UP. Sparks and speed lines with VelocityParallel + squash." },
+  { id: "lib_wisp", assetId: 92674875376977, description: "Vertical wavy energy wisp, soft and thin, points UP. Rising aura streaks, magic trails, spirit energy (VelocityParallel)." },
+  { id: "lib_flame", assetId: 136116454513293, description: "Single vertical flame tongue with a soft base and licking tip, points UP. Fire, torches, flame auras (VelocityParallel or FacingCameraWorldUp)." },
+  { id: "lib_aura_spike", assetId: 90077231894641, description: "Tall jagged spiky flame spike, sharp anime look, points UP. Anime power-up auras (Super Saiyan style), sharp flames (VelocityParallel/FacingCameraWorldUp)." },
+  { id: "lib_flame_flipbook", assetId: 121949606556077, description: "Animated flame, 16 frames (flipbook Grid4x4, Loop). Realistic animated fire and burning auras. Lifetime ~0.6-1.2s.", flipbook: { layout: "Grid4x4", mode: "Loop", framerate: 24 } },
+  { id: "lib_lightning", assetId: 93768852758157, description: "4 different vertical jagged lightning bolts with glow (flipbook Grid2x2, Random: each particle picks one). Electric arcs, crackling energy, lightning auras. Use short lifetime 0.05-0.2s.", flipbook: { layout: "Grid2x2", mode: "Random", framerate: 1 } },
+  { id: "lib_smoke", assetId: 73885222532836, description: "Soft billowy smoke puff (noise), soft edges. Smoke, dust clouds, steam, fog (lightEmission 0, lightInfluence 1)." },
+  { id: "lib_slash", assetId: 111215789527142, description: "Crescent slash arc, sharp leading edge fading along the tail. Sword slashes, claw swipes (VelocityPerpendicular or FacingCamera)." }
+];
+var byId2 = new Map(TEXTURE_LIBRARY.map((t) => [t.id, t]));
+function isLibraryTextureId(id) {
+  return byId2.has(id);
+}
+
+// packages/shared/src/vfx.ts
+var ParticleLayer = external_exports.object({
+  type: external_exports.literal("ParticleEmitter"),
+  name: InstanceName,
+  textureId: external_exports.string(),
+  /** Seconds after Play() before this layer fires. */
+  delay: external_exports.number().min(0).max(10).default(0),
+  /** Particles emitted at once with :Emit(). */
+  emitCount: external_exports.int().min(0).max(500).default(0),
+  /** Continuous particles per second (0 = burst only). */
+  rate: external_exports.number().min(0).max(500).default(0),
+  /** How long `rate` stays on, in seconds. */
+  rateDuration: external_exports.number().min(0).max(30).default(0),
+  lifetime: NumberRange,
+  speed: NumberRange,
+  spreadAngle: Vector2.default([0, 0]),
+  acceleration: Vector3.default([0, 0, 0]),
+  drag: external_exports.number().min(0).max(100).default(0),
+  size: NumberSequence,
+  transparency: NumberSequence,
+  color: ColorSequence,
+  squash: NumberSequence.optional(),
+  lightEmission: external_exports.number().min(0).max(1).default(1),
+  lightInfluence: external_exports.number().min(0).max(1).default(0),
+  brightness: external_exports.number().min(0).max(100).default(1),
+  rotation: NumberRange.default([0, 0]),
+  rotSpeed: NumberRange.default([0, 0]),
+  orientation: external_exports.enum(["FacingCamera", "FacingCameraWorldUp", "VelocityParallel", "VelocityPerpendicular"]).default("FacingCamera"),
+  shape: external_exports.enum(["Box", "Sphere", "Cylinder", "Disc"]).default("Box"),
+  shapeStyle: external_exports.enum(["Volume", "Surface"]).default("Volume"),
+  shapeInOut: external_exports.enum(["Outward", "Inward", "InAndOut"]).default("Outward"),
+  emissionDirection: external_exports.enum(["Top", "Bottom", "Front", "Back", "Left", "Right"]).default("Top"),
+  zOffset: external_exports.number().min(-10).max(10).default(0),
+  lockedToPart: external_exports.boolean().default(false),
+  timeScale: external_exports.number().min(0).max(1).default(1),
+  flipbook: external_exports.object({
+    layout: external_exports.enum(["Grid2x2", "Grid4x4", "Grid8x8"]),
+    mode: external_exports.enum(["OneShot", "Loop", "PingPong", "Random"]),
+    framerate: external_exports.number().min(1).max(60)
+  }).optional()
+});
+var LightLayer = external_exports.object({
+  type: external_exports.literal("PointLight"),
+  name: InstanceName,
+  delay: external_exports.number().min(0).max(10).default(0),
+  color: Hex,
+  brightness: external_exports.number().min(0).max(40),
+  range: external_exports.number().min(0).max(60),
+  duration: external_exports.number().min(0.05).max(5)
+});
+var VfxLayer = external_exports.discriminatedUnion("type", [ParticleLayer, LightLayer]);
+var VfxBlueprint = external_exports.object({
+  kind: external_exports.literal("vfx"),
+  name: InstanceName,
+  /** Short human title, in the user's language. */
+  title: external_exports.string().max(80),
+  description: external_exports.string().max(600),
+  /** When/where the effect plays, e.g. "on punch hit, at the target's HumanoidRootPart". */
+  trigger: external_exports.string().max(300),
+  /** Total seconds until everything has faded; the player cleans up after this. */
+  duration: external_exports.number().min(0.1).max(30),
+  /**
+   * burst = plays once at a position (VFXPlayer.Play/PlayForAll), cleans itself up.
+   * loop = stays attached to a character/part until stopped (VFXPlayer.Attach/Detach): auras, buffs, burning.
+   */
+  mode: external_exports.enum(["burst", "loop"]).default("burst"),
+  /**
+   * Size in studs of the invisible part the emitters live in. Particles spawn inside this volume
+   * (shaped by each layer's shape/shapeStyle). [1,1,1] is a point; ~[4,6,4] wraps a character.
+   */
+  emitterSize: Vector3.default([1, 1, 1]),
+  palette: external_exports.array(Hex).min(1).max(6),
+  /** Custom textures to generate. Library textures (ids starting with "lib_") need no entry here. */
+  textures: external_exports.array(TextureSpec).max(8).default([]),
+  layers: external_exports.array(VfxLayer).min(1).max(16),
+  cameraShake: external_exports.object({ magnitude: external_exports.number().min(0).max(5), duration: external_exports.number().min(0).max(2) }).optional(),
+  /** Guidance for the coding agent that installs the effect. */
+  integrationNotes: external_exports.string().max(1500)
+}).superRefine((bp, ctx) => {
+  const refs = bp.layers.flatMap(
+    (l, i) => l.type === "ParticleEmitter" ? [{ id: l.textureId, path: ["layers", i, "textureId"] }] : []
+  );
+  checkTextureRefs(ctx, bp.textures, refs, isLibraryTextureId);
+  bp.textures.forEach((t, i) => {
+    if (isLibraryTextureId(t.id)) ctx.addIssue({ code: "custom", message: `"${t.id}" is a library texture: do not declare it in "textures"`, path: ["textures", i, "id"] });
+  });
+  const names = /* @__PURE__ */ new Set();
+  bp.layers.forEach((l, i) => {
+    if (names.has(l.name)) ctx.addIssue({ code: "custom", message: `duplicate layer name "${l.name}"`, path: ["layers", i, "name"] });
+    names.add(l.name);
+  });
+});
+
+// packages/shared/src/animation.ts
+var R15_JOINTS = [
+  "Root",
+  "Waist",
+  "Neck",
+  "LeftShoulder",
+  "LeftElbow",
+  "LeftWrist",
+  "RightShoulder",
+  "RightElbow",
+  "RightWrist",
+  "LeftHip",
+  "LeftKnee",
+  "LeftAnkle",
+  "RightHip",
+  "RightKnee",
+  "RightAnkle"
+];
+var R15Joint = external_exports.enum(R15_JOINTS);
+var AnimEasing = external_exports.enum(["linear", "constant", "easeIn", "easeOut", "easeInOut", "elastic", "bounce"]);
+var degrees = external_exports.number().min(-180).max(180);
+var studs = external_exports.number().min(-6).max(6);
+var JointPose = external_exports.object({
+  rot: external_exports.tuple([degrees, degrees, degrees]).describe("Degrees around the joint X, Y, Z axes"),
+  pos: external_exports.tuple([studs, studs, studs]).optional().describe("Studs. Use only on Root to lift, drop or shift the body")
+});
+var AnimKeyframe = external_exports.object({
+  time: external_exports.number().min(0).max(30),
+  easing: AnimEasing.default("easeInOut"),
+  pose: external_exports.partialRecord(R15Joint, JointPose),
+  /** Optional KeyframeMarker for gameplay events, e.g. "Hit" or "Footstep". */
+  marker: InstanceName.optional()
+});
+var AnimationClip = external_exports.object({
+  name: InstanceName,
+  title: external_exports.string().min(2).max(80),
+  description: external_exports.string().max(400).default(""),
+  durationSeconds: external_exports.number().min(0.2).max(30),
+  loop: external_exports.boolean(),
+  priority: external_exports.enum(["Core", "Idle", "Movement", "Action", "Action2", "Action3", "Action4"]).default("Action"),
+  keyframes: external_exports.array(AnimKeyframe).min(2).max(120)
+}).superRefine((clip, ctx) => {
+  const times = clip.keyframes.map((k) => k.time);
+  if (times[0] !== 0) ctx.addIssue({ code: "custom", path: ["keyframes", 0, "time"], message: "the first keyframe must be at time 0" });
+  if (Math.abs(times[times.length - 1] - clip.durationSeconds) > 1e-3)
+    ctx.addIssue({ code: "custom", path: ["keyframes"], message: "the last keyframe time must equal durationSeconds" });
+  times.forEach((t, i) => {
+    if (i && t <= times[i - 1]) ctx.addIssue({ code: "custom", path: ["keyframes", i, "time"], message: "keyframe times must increase" });
+  });
+  if (!clip.keyframes.some((k) => Object.keys(k.pose).length))
+    ctx.addIssue({ code: "custom", path: ["keyframes"], message: "pose at least one joint" });
+});
+
+// packages/shared/src/model3d.ts
+var ModelCategory = external_exports.enum([
+  "character",
+  "creature",
+  "pet",
+  "prop",
+  "weapon",
+  "vehicle",
+  "building",
+  "environment",
+  "accessory"
+]);
+var ModelBrief = external_exports.object({
+  name: InstanceName,
+  title: external_exports.string().min(2).max(80),
+  category: ModelCategory,
+  referencePrompt: external_exports.string().min(40).max(1500).describe(
+    "One subject, whole silhouette in frame, front three-quarter view, plain light gray background, soft studio light, concrete shapes, materials and colors. No text, scenery or extra objects."
+  ),
+  style: external_exports.string().min(3).max(200),
+  sizeStuds: Vector3.describe("Approximate size in Roblox studs: width, height, depth"),
+  faceLimit: external_exports.number().int().min(1e3).max(2e4).default(1e4),
+  usage: external_exports.string().max(600).default("").describe("How the game uses it: anchored prop, tool, NPC, pet...")
+});
+var Model3dQuality = external_exports.enum(["game", "hd"]);
+
+// packages/shared/src/game-profile.ts
+var GameProfile = external_exports.object({
+  name: external_exports.string().max(80).optional(),
+  /** "pet simulator", "anime battlegrounds", "horror escape"… */
+  genre: external_exports.string().max(60).optional(),
+  audience: GuiAudience.optional(),
+  kit: GuiKitId.optional(),
+  /** Dominant colours of the game (existing UI first, then the map). */
+  palette: external_exports.array(Hex).max(8).optional(),
+  fonts: external_exports.array(external_exports.string().max(30)).max(6).optional(),
+  currencies: external_exports.array(external_exports.string().max(30)).max(8).optional(),
+  products: external_exports.array(
+    external_exports.object({
+      name: external_exports.string().max(60),
+      kind: external_exports.enum(["product", "gamepass"]).optional(),
+      id: external_exports.number().int().positive().optional(),
+      price: external_exports.number().int().nonnegative().optional()
+    })
+  ).max(30).optional(),
+  /** pets, eggs, rebirth, trading, quests, codes, season pass… */
+  systems: external_exports.array(external_exports.string().max(30)).max(20).optional(),
+  platform: external_exports.enum(["mobile", "pc", "console", "all"]).optional(),
+  /** Existing ScreenGuis and whether the new interface should match or replace them. */
+  existingUi: external_exports.string().max(600).optional(),
+  notes: external_exports.string().max(800).optional()
+});
+
+// packages/shared/src/index.ts
+var BlueprintKind = external_exports.enum(["vfx", "gui", "icon"]);
+var AnyGuiBlueprint = external_exports.unknown().transform((value, ctx) => {
+  const v2 = !!value && typeof value === "object" && value.version === 2;
+  const result = (v2 ? GuiBlueprintV2 : GuiBlueprint).safeParse(value);
+  if (result.success) return result.data;
+  for (const issue2 of result.error.issues) ctx.addIssue({ code: "custom", message: issue2.message, path: issue2.path });
+  return external_exports.NEVER;
+});
+
 // packages/mcp/src/aura-catalog.ts
 import { fileURLToPath } from "node:url";
 var isBundle = import.meta.url.endsWith("/astroblox-mcp.mjs");
@@ -36718,7 +37862,7 @@ function selectAura(presets, request, style, reference) {
 }
 
 // packages/mcp/src/cloud.ts
-var VERSION = "1.3.2";
+var VERSION = "1.4.0";
 var DEFAULT_SITE = "https://astroblox.site";
 var home = process.env.ASTROBLOX_HOME || join(homedir(), ".astroblox");
 var envFile = process.env.ASTROBLOX_ENV_FILE || join(home, ".env");
@@ -36991,9 +38135,12 @@ server.registerTool(
   "astroblox_plan_guide",
   {
     description: "Instru\xE7\xF5es e JSON Schema para VOC\xCA escrever o plano de uma cria\xE7\xE3o (vfx, gui, model ou anim). Passe o plano em astroblox_create.plan: o or\xE7amento conta exatamente o que o plano pede, e cada anima\xE7\xE3o custa o pre\xE7o de animationScript em astroblox_plans.",
-    inputSchema: { kind: external_exports.enum(["vfx", "gui", "model", "anim"]) }
+    inputSchema: {
+      kind: external_exports.enum(["vfx", "gui", "model", "anim"]),
+      kit: GuiKitId.optional().describe("gui: kit chosen after analysing the game (adds its golden example)")
+    }
   },
-  tool(async ({ kind }) => api("schema/" + kind, void 0, true))
+  tool(async ({ kind, kit }) => api("schema/" + kind + (kind === "gui" && kit ? "?kit=" + kit : ""), void 0, true))
 );
 async function uploadReference(file2) {
   const bytes = await readFile(file2);
@@ -37017,7 +38164,7 @@ async function uploadReference(file2) {
 server.registerTool(
   "astroblox_create",
   {
-    description: 'Abrir um preset gratuito ou calcular o or\xE7amento de VFX, modelo 3D (refer\xEAncia 2D + GLB texturizado), interface (GUI) ou anima\xE7\xE3o R15. Sempre que puder, escreva o plano com astroblox_plan_guide e envie em plan. Mostre ao usu\xE1rio a message ("Vai gastar at\xE9 X cr\xE9ditos") e o breakdown, pergunte se pode gerar e s\xF3 chame astroblox_confirm depois de um sim. Nunca cite nomes de modelos ou fornecedores de IA ao usu\xE1rio.',
+    description: 'Abrir um preset gratuito ou calcular o or\xE7amento de VFX, modelo 3D (refer\xEAncia 2D + GLB texturizado), interface (GUI) ou anima\xE7\xE3o R15. Sempre que puder, escreva o plano com astroblox_plan_guide e envie em plan. Mostre ao usu\xE1rio a message ("Vai gastar at\xE9 X cr\xE9ditos") e o breakdown, pergunte se pode gerar e s\xF3 chame astroblox_confirm depois de um sim. Nunca cite nomes de modelos ou fornecedores de IA ao usu\xE1rio. Para interface (gui): analise o jogo antes (astroblox_plan_guide com kind gui traz os passos e o analisador Luau), escreva o plano vers\xE3o 2 e envie tamb\xE9m gameProfile.',
     inputSchema: {
       request: external_exports.string().min(3).max(2e3),
       kind: external_exports.enum(["vfx", "model", "gui", "anim", "3d", "model3d"]).default("vfx").describe("model: GLB texturizado; anim: anima\xE7\xE3o R15; 3d/model3d: kit para montar no Blender"),
@@ -37028,6 +38175,10 @@ server.registerTool(
       loop: external_exports.boolean().optional().describe("anim: repetir em loop"),
       gameStyle: external_exports.enum(["cartoon", "anime", "horror", "fantasy", "scifi", "modern", "retro", "sport"]).optional().describe("GUI: genre of the game; it decides the fonts"),
       audience: external_exports.enum(["kids", "teen", "adult"]).optional().describe("GUI: who plays the game"),
+      kit: GuiKitId.optional().describe("GUI: visual kit (simulator, casual, rustic, dark, neon, anime, horror, clean)"),
+      gameProfile: GameProfile.optional().describe(
+        "GUI: what you learned analysing the game (analyze-game-ui + screenshots): genre, audience, kit, palette, fonts, currencies, products with ids, systems, platform, existing UI"
+      ),
       preset: external_exports.string().optional(),
       auraMode: external_exports.enum(["preset", "generate"]).optional(),
       gameContext: external_exports.string().optional(),
@@ -37037,10 +38188,10 @@ server.registerTool(
         brightnessMultiplier: external_exports.number().min(0).max(10)
       }).optional(),
       meshes: external_exports.number().int().min(1).max(3).default(1),
-      images: external_exports.number().int().min(1).max(4).default(2)
+      images: external_exports.number().int().min(0).max(200).optional().describe("3d: images of the kit (1-4). gui without a plan: most images the AstroBlox planner may generate (default 8)")
     }
   },
-  tool(async ({ request, kind, plan, quality, referenceImage, duration: duration3, loop, gameStyle, audience, preset, auraMode, gameContext, targetStyle, meshes, images }) => {
+  tool(async ({ request, kind, plan, quality, referenceImage, duration: duration3, loop, gameStyle, audience, kit, gameProfile, preset, auraMode, gameContext, targetStyle, meshes, images }) => {
     if (kind === "vfx" && !plan && (preset || auraMode === "preset" || auraMode !== "generate" && /\bauras?\b/i.test(request))) {
       const entries = await list();
       if (!entries.length && !preset)
@@ -37067,10 +38218,16 @@ server.registerTool(
       audience && "P\xFAblico: " + audience + "."
     ].filter(Boolean).join("\n\n") : request;
     const order = kind === "model3d" ? "3d" : kind;
-    const options = order === "gui" ? { images: Math.min(6, Math.max(2, images + 1)) } : order === "model" ? {
+    const options = order === "gui" ? {
+      images: images ?? 8,
+      ...kit && { kit },
+      ...gameStyle && { style: gameStyle },
+      ...audience && { audience },
+      ...gameProfile && { profile: gameProfile }
+    } : order === "model" ? {
       quality: quality ?? "game",
       ...referenceImage && { reference: await uploadReference(referenceImage) }
-    } : order === "anim" ? { ...duration3 && { duration: duration3 }, ...loop !== void 0 && { loop } } : order === "3d" ? { meshes, images } : {};
+    } : order === "anim" ? { ...duration3 && { duration: duration3 }, ...loop !== void 0 && { loop } } : order === "3d" ? { meshes, images: images ?? 2 } : {};
     const q = await api("quotes", { kind: order, prompt, options, ...plan && { plan } });
     const a = await api("account");
     const units = q.breakdown?.units ?? {};
@@ -37085,7 +38242,10 @@ server.registerTool(
         units.llm && { item: "Roteiro da anima\xE7\xE3o", units: units.llm, credits: units.llm * unitPrice.llm },
         units.image && { item: "Imagens e texturas", units: units.image, credits: units.image * unitPrice.image },
         units.mesh && { item: "Modelo 3D", units: units.mesh, credits: units.mesh * unitPrice.mesh },
-        units.meshOwn && { item: "Modelo 3D da sua imagem", units: units.meshOwn, credits: units.meshOwn * unitPrice.meshOwn }
+        units.meshOwn && { item: "Modelo 3D da sua imagem", units: units.meshOwn, credits: units.meshOwn * unitPrice.meshOwn },
+        units.gui && { item: "Montagem da interface (kit, componentes, anima\xE7\xF5es e efeitos)", units: units.gui, credits: units.gui * unitPrice.gui },
+        q.breakdown?.discount && { item: "Desconto por volume de imagens", credits: -q.breakdown.discount },
+        order === "gui" && { item: "\xCDcones da biblioteca AstroBlox", credits: 0, note: "gr\xE1tis" }
       ].filter(Boolean),
       note: "\xC9 o m\xE1ximo: o que n\xE3o for usado volta para a conta, e se algo falhar tudo volta.",
       usesFreeVfx: free,
