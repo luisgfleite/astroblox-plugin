@@ -37765,6 +37765,10 @@ var ModelBrief = external_exports.object({
   style: external_exports.string().min(3).max(200),
   sizeStuds: Vector3.describe("Approximate size in Roblox studs: width, height, depth"),
   faceLimit: external_exports.number().int().min(1e3).max(2e4).default(1e4),
+  // High definition only pays for detailed textures and PBR maps when the object needs them.
+  detail: external_exports.enum(["standard", "detailed"]).default("standard").describe(
+    "detailed only when the surface needs fine detail: engravings, ornaments, realistic faces, intricate mechanics or mixed metal, gem and leather. Chunky or stylized subjects stay standard."
+  ),
   usage: external_exports.string().max(600).default("").describe("How the game uses it: anchored prop, tool, NPC, pet...")
 });
 var Model3dQuality = external_exports.enum(["game", "hd"]);
@@ -37862,7 +37866,7 @@ function selectAura(presets, request, style, reference) {
 }
 
 // packages/mcp/src/cloud.ts
-var VERSION = "1.4.1";
+var VERSION = "1.5.0";
 var DEFAULT_SITE = "https://astroblox.site";
 var home = process.env.ASTROBLOX_HOME || join(homedir(), ".astroblox");
 var envFile = process.env.ASTROBLOX_ENV_FILE || join(home, ".env");
@@ -38171,6 +38175,9 @@ server.registerTool(
       plan: external_exports.record(external_exports.string(), external_exports.unknown()).optional().describe("Plano escrito por voc\xEA seguindo astroblox_plan_guide (deixa o roteiro de IA gr\xE1tis)"),
       quality: external_exports.enum(["game", "hd"]).optional().describe("model: game = low poly leve, hd = alta defini\xE7\xE3o"),
       referenceImage: external_exports.string().optional().describe("model: caminho local de uma imagem PNG/JPG/WEBP para reconstruir em 3D"),
+      reviewReference: external_exports.boolean().default(true).describe(
+        "model sem referenceImage: pausa depois da refer\xEAncia 2D para o usu\xE1rio aprovar antes do 3D (astroblox_reference). Use false s\xF3 se o usu\xE1rio pedir para n\xE3o revisar."
+      ),
       duration: external_exports.number().min(0.3).max(20).optional().describe("anim: dura\xE7\xE3o em segundos"),
       loop: external_exports.boolean().optional().describe("anim: repetir em loop"),
       gameStyle: external_exports.enum(["cartoon", "anime", "horror", "fantasy", "scifi", "modern", "retro", "sport"]).optional().describe("GUI: genre of the game; it decides the fonts"),
@@ -38191,7 +38198,7 @@ server.registerTool(
       images: external_exports.number().int().min(0).max(200).optional().describe("3d: images of the kit (1-4). gui without a plan: most images the AstroBlox planner may generate (default 8)")
     }
   },
-  tool(async ({ request, kind, plan, quality, referenceImage, duration: duration3, loop, gameStyle, audience, kit, gameProfile, preset, auraMode, gameContext, targetStyle, meshes, images }) => {
+  tool(async ({ request, kind, plan, quality, referenceImage, reviewReference, duration: duration3, loop, gameStyle, audience, kit, gameProfile, preset, auraMode, gameContext, targetStyle, meshes, images }) => {
     if (kind === "vfx" && !plan && (preset || auraMode === "preset" || auraMode !== "generate" && /\bauras?\b/i.test(request))) {
       const entries = await list();
       if (!entries.length && !preset)
@@ -38226,7 +38233,7 @@ server.registerTool(
       ...gameProfile && { profile: gameProfile }
     } : order === "model" ? {
       quality: quality ?? "game",
-      ...referenceImage && { reference: await uploadReference(referenceImage) }
+      ...referenceImage ? { reference: await uploadReference(referenceImage) } : reviewReference && { review: true }
     } : order === "anim" ? { ...duration3 && { duration: duration3 }, ...loop !== void 0 && { loop } } : order === "3d" ? { meshes, images: images ?? 2 } : {};
     const q = await api("quotes", { kind: order, prompt, options, ...plan && { plan } });
     const a = await api("account");
@@ -38248,6 +38255,9 @@ server.registerTool(
         order === "gui" && { item: "\xCDcones da biblioteca AstroBlox", credits: 0, note: "gr\xE1tis" }
       ].filter(Boolean),
       note: "\xC9 o m\xE1ximo: o que n\xE3o for usado volta para a conta, e se algo falhar tudo volta.",
+      ...order === "model" && !referenceImage && reviewReference && {
+        referenceReview: "Depois da refer\xEAncia 2D o pedido pausa: o usu\xE1rio aprova antes do modelo 3D, pode pedir at\xE9 2 novas vers\xF5es gr\xE1tis ou cancelar pagando s\xF3 a imagem."
+      },
       usesFreeVfx: free,
       balance: a.balance,
       enough: order === "vfx" && a.bonus > 0 || a.balance >= q.maximum,
@@ -38286,6 +38296,16 @@ server.registerTool(
     job.news = log.filter((entry, i) => (entry.seq ?? i + 1) > seen).map((e) => e.credits > 0 && !job.promo ? e.text + " \xB7 " + e.credits + " cr\xE9ditos" : e.text);
     job.progress = job.promo ? "VFX de cortesia" : (job.state === "done" ? job.charged ?? job.spent : job.spent) + " de at\xE9 " + job.ab_quotes?.maximum + " cr\xE9ditos";
     delete job.log;
+    if (job.review?.state === "pending" && job.review.image) {
+      await mkdir(join(home, "jobs"), { recursive: true });
+      const response = await fetch(job.review.image);
+      if (response.ok) {
+        job.review.file = join(home, "jobs", jobId + "-referencia.png");
+        await writeFile(job.review.file, Buffer.from(await response.arrayBuffer()));
+      }
+      delete job.review.image;
+      job.next = "A refer\xEAncia 2D est\xE1 pronta e o modelo 3D s\xF3 come\xE7a com a aprova\xE7\xE3o do usu\xE1rio. Abra review.file para conferir se ela bate com o pedido, mostre ao usu\xE1rio (o arquivo ou o link preview) e pergunte se pode modelar em 3D. Depois chame astroblox_reference: approve, redraw (com note do que mudar; restam review.left vers\xF5es gr\xE1tis) ou cancel (cobra s\xF3 a imagem). Sem resposta at\xE9 review.until, o pedido para na refer\xEAncia e s\xF3 a imagem \xE9 cobrada.";
+    }
     if (download && job.state === "done") {
       await mkdir(join(home, "jobs"), { recursive: true });
       const dir = await mkdtemp(join(home, "jobs", jobId + "-"));
@@ -38303,6 +38323,24 @@ server.registerTool(
     }
     job.preview = link("/conta?pedido=" + jobId);
     return job;
+  })
+);
+server.registerTool(
+  "astroblox_reference",
+  {
+    description: "Responder \xE0 refer\xEAncia 2D de um modelo 3D que espera aprova\xE7\xE3o (astroblox_job mostra review.state pending). approve come\xE7a o modelo 3D; redraw desenha uma nova vers\xE3o gr\xE1tis (enquanto review.left > 0), com note dizendo o que mudar; cancel encerra o pedido cobrando s\xF3 a imagem. S\xF3 chame depois que o usu\xE1rio decidir.",
+    inputSchema: {
+      jobId: external_exports.string().uuid(),
+      decision: external_exports.enum(["approve", "redraw", "cancel"]),
+      note: external_exports.string().max(300).optional().describe("redraw: o que mudar na nova vers\xE3o, nas palavras do usu\xE1rio")
+    }
+  },
+  tool(async ({ jobId, decision, note }) => {
+    const r = await api("jobs/" + jobId + "/reference", { decision, ...note && { note } });
+    return {
+      ...r,
+      next: decision === "cancel" ? "Pedido encerrado na refer\xEAncia: s\xF3 a imagem foi cobrada. Confirme com astroblox_job." : "Acompanhe com astroblox_job usando o mesmo jobId."
+    };
   })
 );
 await server.connect(new StdioServerTransport());
