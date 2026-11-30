@@ -37862,7 +37862,7 @@ function selectAura(presets, request, style, reference) {
 }
 
 // packages/mcp/src/cloud.ts
-var VERSION = "1.4.0";
+var VERSION = "1.4.1";
 var DEFAULT_SITE = "https://astroblox.site";
 var home = process.env.ASTROBLOX_HOME || join(homedir(), ".astroblox");
 var envFile = process.env.ASTROBLOX_ENV_FILE || join(home, ".env");
@@ -38281,8 +38281,9 @@ server.registerTool(
     const job = await api("jobs/" + jobId);
     const log = Array.isArray(job.log) ? job.log : [];
     const seen = told.get(jobId) ?? 0;
-    told.set(jobId, log.length);
-    job.news = log.slice(seen).map((e) => e.credits > 0 && !job.promo ? e.text + " \xB7 " + e.credits + " cr\xE9ditos" : e.text);
+    const latest = log.at(-1)?.seq ?? log.length;
+    told.set(jobId, Math.max(seen, latest));
+    job.news = log.filter((entry, i) => (entry.seq ?? i + 1) > seen).map((e) => e.credits > 0 && !job.promo ? e.text + " \xB7 " + e.credits + " cr\xE9ditos" : e.text);
     job.progress = job.promo ? "VFX de cortesia" : (job.state === "done" ? job.charged ?? job.spent : job.spent) + " de at\xE9 " + job.ab_quotes?.maximum + " cr\xE9ditos";
     delete job.log;
     if (download && job.state === "done") {
