@@ -17,6 +17,7 @@ Reply in the user's language (default: Brazilian Portuguese). Keep messages shor
 2. If `connected` is false, call `astroblox_login`. Show the `url` as a link and the `code` in bold, and ask the user to open it, sign in and approve. Then call `astroblox_account` again until it reports `connected: true` (the code lasts 10 minutes; call `astroblox_login` again if it expired).
 3. Never ask the user to paste a password or API key in the chat.
 4. If there are no credits, no `trial` and no `freeVfx`, call `astroblox_plans`, summarize the plans in one line each and give the `subscribe` link. Presets from the catalog are free and work without a plan.
+5. If an answer includes `pluginUpdate`, a newer AstroBlox plugin is out. Finish what the user asked first, then tell them `pluginUpdate.tellUser` in one line (with `news`, if any). If you can run terminal commands, offer to run `pluginUpdate.commands` for them. The update only loads after the agent is restarted. Never delay or skip a job because of it. `astroblox_account` also reports the installed version in `plugin`.
 
 ## 2. How credits work
 

@@ -3204,28 +3204,28 @@ var require_utils = __commonJS({
         if (left.length === 1 && left[0] === "") left.length = 0;
         if (right.length === 1 && right[0] === "") right.length = 0;
       }
-      const parts = left.concat(right);
+      const parts2 = left.concat(right);
       let hextetCount = 0;
-      for (let i = 0; i < parts.length; i++) {
-        const part = parts[i];
+      for (let i = 0; i < parts2.length; i++) {
+        const part = parts2[i];
         if (part === "") return void 0;
         if (part.indexOf(".") !== -1) {
-          if (i !== parts.length - 1 || compression !== -1 && right.length === 0 || !isIPv4(part)) return void 0;
+          if (i !== parts2.length - 1 || compression !== -1 && right.length === 0 || !isIPv4(part)) return void 0;
           hextetCount += 2;
           continue;
         }
         if (!isHextet(part)) return void 0;
-        parts[i] = parseInt(part, 16).toString(16);
+        parts2[i] = parseInt(part, 16).toString(16);
         hextetCount++;
       }
       if (compression === -1) {
         if (hextetCount !== 8) return void 0;
-        return compressIPv6ZeroRun(parts);
+        return compressIPv6ZeroRun(parts2);
       }
       if (hextetCount >= 8) return void 0;
-      const expanded = parts.slice(0, left.length);
+      const expanded = parts2.slice(0, left.length);
       for (let i = hextetCount; i < 8; i++) expanded.push("0");
-      for (let i = left.length; i < parts.length; i++) expanded.push(parts[i]);
+      for (let i = left.length; i < parts2.length; i++) expanded.push(parts2[i]);
       return compressIPv6ZeroRun(expanded);
     }
     function normalizeIPv6(host) {
@@ -13875,10 +13875,10 @@ var $ZodCIDRv4 = /* @__PURE__ */ $constructor("$ZodCIDRv4", (inst, def) => {
   $ZodStringFormat.init(inst, def);
 });
 function isValidCIDRv6(value) {
-  const parts = value.split("/");
-  if (parts.length !== 2)
+  const parts2 = value.split("/");
+  if (parts2.length !== 2)
     return false;
-  const [address, prefix] = parts;
+  const [address, prefix] = parts2;
   if (!prefix)
     return false;
   const prefixNum = Number(prefix);
@@ -26335,10 +26335,10 @@ function _readonly(Class2, innerType) {
   });
 }
 // @__NO_SIDE_EFFECTS__
-function _templateLiteral(Class2, parts, params) {
+function _templateLiteral(Class2, parts2, params) {
   return new Class2({
     type: "template_literal",
-    parts,
+    parts: parts2,
     ...normalizeParams(params)
   });
 }
@@ -26751,15 +26751,15 @@ function foldObjects(members2) {
     for (const key in object3.properties) {
       if (Object.prototype.hasOwnProperty.call(properties, key))
         continue;
-      const parts = [];
+      const parts2 = [];
       for (const other of objects) {
         const part = other.properties?.[key] ?? undeclaredConstraint(other);
         if (part === null || part === void 0)
           continue;
-        if (!parts.some((seen) => JSON.stringify(seen) === JSON.stringify(part)))
-          parts.push(part);
+        if (!parts2.some((seen) => JSON.stringify(seen) === JSON.stringify(part)))
+          parts2.push(part);
       }
-      const merged = parts.length === 1 ? parts[0] : foldObjects(parts) ?? { allOf: parts };
+      const merged = parts2.length === 1 ? parts2[0] : foldObjects(parts2) ?? { allOf: parts2 };
       assignProp(properties, key, merged);
     }
     for (const key of object3.required ?? [])
@@ -30135,10 +30135,10 @@ var ZodTemplateLiteral = /* @__PURE__ */ $constructor("ZodTemplateLiteral", (ins
   ZodType2.init(inst, def);
   inst._zod.processJSONSchema = (ctx, json2, params) => templateLiteralProcessor(inst, ctx, json2, params);
 });
-function templateLiteral(parts, params) {
+function templateLiteral(parts2, params) {
   return new ZodTemplateLiteral({
     type: "template_literal",
-    parts,
+    parts: parts2,
     ...util_exports.normalizeParams(params)
   });
 }
@@ -30478,24 +30478,24 @@ function canonicalKey(value, seen) {
   seen.add(value);
   try {
     if (Array.isArray(value)) {
-      const parts2 = [];
+      const parts3 = [];
       for (const item of value) {
         const key = canonicalKey(item, seen);
         if (key === null)
           return null;
-        parts2.push(key);
+        parts3.push(key);
       }
-      return `a${parts2.length}:[${parts2.join(",")}]`;
+      return `a${parts3.length}:[${parts3.join(",")}]`;
     }
     const keys = Object.keys(value).sort();
-    const parts = [];
+    const parts2 = [];
     for (const k of keys) {
       const key = canonicalKey(value[k], seen);
       if (key === null)
         return null;
-      parts.push(`${k.length}:${k}=${key}`);
+      parts2.push(`${k.length}:${k}=${key}`);
     }
-    return `o${parts.length}:{${parts.join(",")}}`;
+    return `o${parts2.length}:{${parts2.join(",")}}`;
   } finally {
     seen.delete(value);
   }
@@ -38182,8 +38182,44 @@ function selectAura(presets, request, style, reference) {
   return { id, linesOnly: lines && id === "workspace-aura" };
 }
 
+// packages/mcp/src/plugin-update.ts
+var AGENT = { claude: "o Claude Code", codex: "o Codex", plugin: "o agente" };
+var FALLBACK = {
+  install: {
+    windows: "irm https://astroblox.site/instalar.ps1 | iex",
+    unix: "curl -fsSL https://astroblox.site/instalar.sh | sh"
+  },
+  update: {
+    claude: ["claude plugin marketplace update astroblox", "claude plugin update astroblox@astroblox"],
+    codex: ["codex plugin marketplace upgrade astroblox"]
+  }
+};
+var parts = (version2) => (version2.match(/^\d+(?:\.\d+)*/)?.[0] ?? "").split(".").filter(Boolean).map(Number);
+function isNewer(latest, current) {
+  const a = parts(latest);
+  const b = parts(current);
+  if (!a.length || !b.length) return false;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const diff = (a[i] ?? 0) - (b[i] ?? 0);
+    if (diff) return diff > 0;
+  }
+  return false;
+}
+function updateNotice(current, latest, client2, platform) {
+  if (!latest?.version || !isNewer(latest.version, current)) return null;
+  const install = platform === "win32" ? latest.install?.windows || FALLBACK.install.windows : latest.install?.unix || FALLBACK.install.unix;
+  const commands = client2 === "plugin" ? [] : latest.update?.[client2]?.length ? latest.update[client2] : FALLBACK.update[client2];
+  return {
+    current,
+    latest: latest.version,
+    ...latest.news && { news: latest.news },
+    tellUser: "Saiu a vers\xE3o " + latest.version + " do plugin AstroBlox (voc\xEA est\xE1 na " + current + "). Para atualizar, rode no terminal: " + install + " e depois feche e abra " + AGENT[client2] + ".",
+    commands
+  };
+}
+
 // packages/mcp/src/cloud.ts
-var VERSION = "1.5.0";
+var VERSION = "1.7.0";
 var DEFAULT_SITE = "https://astroblox.site";
 var home = process.env.ASTROBLOX_HOME || join(homedir(), ".astroblox");
 var envFile = process.env.ASTROBLOX_ENV_FILE || join(home, ".env");
@@ -38244,6 +38280,29 @@ async function api(path, body, guest = false) {
   if (!response.ok) throw new Friendly(result.error || "Opera\xE7\xE3o indispon\xEDvel no momento.");
   return result;
 }
+var latestPlugin = VERSION.endsWith("-dev") ? Promise.resolve(null) : (async () => {
+  try {
+    const response = await fetch(endpoint("plugin"), {
+      headers: { "User-Agent": "astroblox-plugin/" + VERSION + " (" + client + ")" },
+      redirect: "error",
+      signal: AbortSignal.timeout(5e3)
+    });
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+})();
+var updateTold = false;
+async function pluginUpdate(always) {
+  if (updateTold && !always) return null;
+  const latest = await Promise.race([
+    latestPlugin,
+    new Promise((resolve) => setTimeout(() => resolve(null), 1500))
+  ]);
+  const notice = updateNotice(VERSION, latest, client, process.platform);
+  if (notice) updateTold = true;
+  return notice;
+}
 var text = (x) => ({
   content: [{ type: "text", text: JSON.stringify(x) }]
 });
@@ -38256,10 +38315,13 @@ var failure2 = (error62) => ({
     }
   ]
 });
-function tool(run) {
+function tool(run, { alwaysTellUpdate = false } = {}) {
   return async (args) => {
     try {
-      return text(await run(args));
+      const result = await run(args);
+      if (!result || typeof result !== "object" || Array.isArray(result)) return text(result);
+      const update = await pluginUpdate(alwaysTellUpdate);
+      return text(update ? { ...result, pluginUpdate: update } : result);
     } catch (error62) {
       return failure2(error62);
     }
@@ -38354,7 +38416,7 @@ server.registerTool(
 server.registerTool(
   "astroblox_account",
   {
-    description: "Mostra se o plugin est\xE1 conectado, o plano, o saldo de cr\xE9ditos e os pedidos recentes da conta AstroBlox.",
+    description: "Mostra se o plugin est\xE1 conectado, o plano, o saldo de cr\xE9ditos, os pedidos recentes da conta AstroBlox e a vers\xE3o do plugin (plugin). Se vier pluginUpdate, avise o usu\xE1rio com pluginUpdate.tellUser depois de terminar o pedido dele.",
     inputSchema: {}
   },
   tool(async () => {
@@ -38364,17 +38426,20 @@ server.registerTool(
           connected: false,
           status: "waiting_approval",
           code: pending.code,
-          url: pending.url
+          url: pending.url,
+          plugin: VERSION
         };
       return {
         connected: false,
         next: "Chame astroblox_login para conectar a conta.",
-        signup: link("/conta?novo=1")
+        signup: link("/conta?novo=1"),
+        plugin: VERSION
       };
     }
     const a = await api("account");
     return {
       connected: true,
+      plugin: VERSION,
       email: a.email,
       plan: a.subscription ? { name: a.subscription.name, status: a.subscription.status, until: a.subscription.ends_at } : null,
       credits: a.balance,
@@ -38389,7 +38454,7 @@ server.registerTool(
       manage: link("/conta"),
       plans: a.subscription?.status === "active" ? void 0 : link("/#planos")
     };
-  })
+  }, { alwaysTellUpdate: true })
 );
 server.registerTool(
   "astroblox_plans",
