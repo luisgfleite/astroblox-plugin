@@ -36888,7 +36888,7 @@ var GuiBlueprint = external_exports.object({
 });
 
 // packages/shared/src/gui-kits.ts
-var GuiKitId = external_exports.enum(["simulator", "casual", "rustic", "dark", "neon", "anime", "horror", "clean"]);
+var GuiKitId = external_exports.enum(["simulator", "casual", "rustic", "dark", "neon", "anime", "horror", "clean", "studs"]);
 var KIT_COLOR_ROLES = [
   "panel",
   "header",
@@ -36931,7 +36931,7 @@ var GUI_KITS = {
       track: "#1B2B4B",
       overlay: "#000000"
     },
-    shape: { radius: 12, outline: 3.5, lip: 0, header: "floating", close: "square", button: "flat", titleCase: "title", titleBang: true, gloss: false, depth: 0, textStroke: 3 },
+    shape: { radius: 12, outline: 3.5, lip: 0, header: "floating", close: "square", button: "flat", titleCase: "title", titleBang: true, gloss: false, depth: 0, textStroke: 3, material: "flat", titleShadow: 0 },
     icon: { outline: true, view: "3q" },
     pattern: null,
     fx: "high",
@@ -36961,7 +36961,7 @@ var GUI_KITS = {
       track: "#2E3152",
       overlay: "#000000"
     },
-    shape: { radius: 14, outline: 3, lip: 6, header: "ribbon", close: "circle", button: "lip3d", titleCase: "upper", titleBang: false, gloss: true, depth: 6, textStroke: 3 },
+    shape: { radius: 14, outline: 3, lip: 6, header: "ribbon", close: "circle", button: "lip3d", titleCase: "upper", titleBang: false, gloss: true, depth: 6, textStroke: 3, material: "flat", titleShadow: 0 },
     icon: { outline: true, view: "3q" },
     pattern: "dots",
     fx: "high",
@@ -36991,7 +36991,7 @@ var GUI_KITS = {
       track: "#3B0C0C",
       overlay: "#000000"
     },
-    shape: { radius: 12, outline: 3, lip: 4, header: "bar", close: "circle", button: "lip3d", titleCase: "title", titleBang: false, gloss: false, depth: 5, textStroke: 3 },
+    shape: { radius: 12, outline: 3, lip: 4, header: "bar", close: "circle", button: "lip3d", titleCase: "title", titleBang: false, gloss: false, depth: 5, textStroke: 3, material: "flat", titleShadow: 0 },
     icon: { outline: true, view: "3q" },
     pattern: "noise",
     fx: "medium",
@@ -37021,7 +37021,7 @@ var GUI_KITS = {
       track: "#18181C",
       overlay: "#000000"
     },
-    shape: { radius: 12, outline: 3.5, lip: 0, header: "floating", close: "square", button: "flat", titleCase: "upper", titleBang: false, gloss: false, depth: 0, textStroke: 3 },
+    shape: { radius: 12, outline: 3.5, lip: 0, header: "floating", close: "square", button: "flat", titleCase: "upper", titleBang: false, gloss: false, depth: 0, textStroke: 3, material: "flat", titleShadow: 0 },
     icon: { outline: true, view: "3q" },
     pattern: null,
     fx: "medium",
@@ -37051,7 +37051,7 @@ var GUI_KITS = {
       track: "#07101D",
       overlay: "#000814"
     },
-    shape: { radius: 6, outline: 2, lip: 0, header: "bar", close: "square", button: "glass", titleCase: "upper", titleBang: false, gloss: false, depth: 0, textStroke: 0 },
+    shape: { radius: 6, outline: 2, lip: 0, header: "bar", close: "square", button: "glass", titleCase: "upper", titleBang: false, gloss: false, depth: 0, textStroke: 0, material: "flat", titleShadow: 0 },
     icon: { outline: false, view: "3q" },
     pattern: "hex",
     fx: "medium",
@@ -37081,7 +37081,7 @@ var GUI_KITS = {
       track: "#0A0A0D",
       overlay: "#000000"
     },
-    shape: { radius: 4, outline: 3, lip: 0, header: "tab", close: "square", button: "flat", titleCase: "upper", titleBang: false, gloss: false, depth: 4, textStroke: 3 },
+    shape: { radius: 4, outline: 3, lip: 0, header: "tab", close: "square", button: "flat", titleCase: "upper", titleBang: false, gloss: false, depth: 4, textStroke: 3, material: "flat", titleShadow: 0 },
     icon: { outline: true, view: "3q" },
     pattern: "stripes",
     fx: "medium",
@@ -37111,7 +37111,7 @@ var GUI_KITS = {
       track: "#0B0909",
       overlay: "#000000"
     },
-    shape: { radius: 6, outline: 2.5, lip: 0, header: "bar", close: "square", button: "flat", titleCase: "upper", titleBang: false, gloss: false, depth: 0, textStroke: 2 },
+    shape: { radius: 6, outline: 2.5, lip: 0, header: "bar", close: "square", button: "flat", titleCase: "upper", titleBang: false, gloss: false, depth: 0, textStroke: 2, material: "flat", titleShadow: 0 },
     icon: { outline: true, view: "3q" },
     pattern: "noise",
     fx: "low",
@@ -37141,12 +37141,42 @@ var GUI_KITS = {
       track: "#E5E9F0",
       overlay: "#0B1020"
     },
-    shape: { radius: 16, outline: 1.5, lip: 0, header: "floating", close: "circle", button: "flat", titleCase: "title", titleBang: false, gloss: false, depth: 0, textStroke: 0 },
+    shape: { radius: 16, outline: 1.5, lip: 0, header: "floating", close: "circle", button: "flat", titleCase: "title", titleBang: false, gloss: false, depth: 0, textStroke: 0, material: "flat", titleShadow: 0 },
     icon: { outline: false, view: "3q" },
     pattern: null,
     fx: "low",
     hover: "lift",
     open: "fade"
+  },
+  studs: {
+    id: "studs",
+    label: "Studs",
+    description: "Trending Roblox look (UIverse): every button, tile, card and header is a stud texture over a bright top-to-deep gradient with a shimmering white inner ring, glass glare bars and a thick black outline; dark slate windows with a studded body, a full-width coloured header with glare lines, uppercase titles with a drop shadow. Simulators, 'steal a\u2026' and brainrot games, tycoons, obbies and incremental games.",
+    fonts: { title: "GothamBlack", body: "GothamBlack", titles: ["GothamBlack", "Arcade", "LuckiestGuy", "FredokaOne"], bodies: ["GothamBlack", "GothamBold", "FredokaOne"] },
+    palette: {
+      panel: "#323241",
+      header: "#2A7BEB",
+      card: "#4B4B63",
+      slot: "#2A2A36",
+      outline: "#000000",
+      text: "#FFFFFF",
+      textOnCard: "#FFFFFF",
+      textStroke: "#000000",
+      primary: "#2A7BEB",
+      success: "#3CC83C",
+      danger: "#E5284A",
+      info: "#2A7BEB",
+      premium: "#F5A30F",
+      special: "#8C32DC",
+      track: "#16181E",
+      overlay: "#000000"
+    },
+    shape: { radius: 8, outline: 3, lip: 6, header: "banner", close: "square", button: "lip3d", titleCase: "upper", titleBang: false, gloss: false, depth: 0, textStroke: 3, material: "studs", titleShadow: 4 },
+    icon: { outline: true, view: "3q" },
+    pattern: "studs",
+    fx: "high",
+    hover: "scale",
+    open: "pop"
   }
 };
 
@@ -37210,6 +37240,251 @@ function findIconConcept(word, includeRestricted = false) {
   return [...votes].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
+// packages/shared/src/kit-art.ts
+var SEASONS = ["christmas", "halloween"];
+var SHOP = "UIverse Shop Cart FX";
+var HUD = "UIverse HUD Kit";
+var ROLL = "UIverse Roll & Reward Reveal";
+var TREE = "UIverse Skill Tree";
+var DONORS = "UIverse Top Donators";
+var EGG = "UIverse Steal Egg";
+var SPOOKY = "UIverse Limited Store";
+var XMAS = "UIverse Frostbite Christmas";
+var rows = (kind, source, list2, season) => list2.map(([id, assetId, description, extra]) => ({ id, assetId, kind, description, source, ...season ? { season } : {}, ...extra }));
+var KIT_ART = [
+  // Style textures (white/grey on transparent; the colour comes from the surface underneath).
+  ...rows("texture", SHOP, [
+    ["studs_tile", 6927295847, "Grid of bevelled square studs, semi-transparent grey. Tiled at ~48 px over a gradient: the UIverse button/tile face.", { tile: 48, size: [420, 420] }],
+    ["studs_big", 16425024141, "Four big bevelled studs. Chunkier stud face for large buttons.", { tile: 50 }]
+  ]),
+  ...rows("texture", HUD, [
+    ["studs_body", 112234904981076, "Stud grid for window bodies, used at 0.75 transparency over a dark panel.", { tile: 75 }],
+    ["shine_lines", 107162305967952, "Three slanted white glare streaks. Glass glare on the right half of headers and banners.", { size: [420, 420] }],
+    ["brush_stroke", 80501507262323, "White paint brush stroke. Behind a short label or price for a hand-painted badge.", { size: [420, 200] }]
+  ]),
+  ...rows("texture", EGG, [["studs_outline", 89080577308212, "Grid of rounded-square outlines. Lighter stud pattern for panels and buttons.", { tile: 75 }]]),
+  ...rows("texture", TREE, [
+    ["hex_fill", 100236140403901, "White studded hexagon (tint with a gradient). Honeycomb skill/upgrade cells."],
+    ["hex_frame", 117026475691862, "White hexagon ring. Frame around a hex cell; glows on hover."],
+    ["hex_glow", 102527559853138, "Soft white hexagon glow behind a hex cell."]
+  ]),
+  // Effects (white, tinted with ImageColor3).
+  ...rows("fx", HUD, [
+    ["fx_rays", 131090264316783, "Twelve hard sunburst rays. Slowly rotating behind offers and rewards."],
+    ["fx_rays_soft", 107202426753913, "Sixteen soft sunburst rays. Gentle rotating glow behind items."]
+  ]),
+  ...rows("fx", EGG, [
+    ["fx_rays_wide", 129142940309909, "Soft wide rays. Glow behind cards and limited items."],
+    ["fx_star_flare", 107839086761898, "Sharp star flare with a bright core. Sparkle on legendary cards."],
+    ["fx_pulse_ring", 140670665174353, "Thin white ring. Expanding pulse behind a notification or button."]
+  ]),
+  ...rows("fx", SPOOKY, [
+    ["fx_glow", 81404114944033, "Soft round glow. Floor glow under items, orb behind reveals."],
+    ["fx_border_glow", 139704670683935, "Soft rounded-square glow. Bloom around a card's border."],
+    ["fx_flare_line", 122717830548361, "Thin horizontal flare. Light streak across a reveal."],
+    ["fx_bloom_line", 85075344666309, "Horizontal bloom streak. Edge light on cards."],
+    ["fx_ring_dot", 124068304517223, "Thin ring with small dots. Magic circle behind a reveal."],
+    ["fx_vortex", 74730173306180, "Purple spiral vortex. Portal behind a limited-item reveal (spin it).", { season: "halloween" }]
+  ]),
+  ...rows("fx", DONORS, [
+    ["fx_glow_round", 93520403447091, "Soft round glow (wider falloff)."],
+    ["fx_rays_thin", 76456462151774, "Many thin rays. Spotlight behind a top-1 podium or trophy."],
+    ["fx_star4", 4949259834, "Crisp four-point star. Twinkle on podiums and titles."]
+  ]),
+  ...rows("sheet", HUD, [
+    ["sheet_comet", 125333752550705, "Flipbook of purple shooting stars (25 frames).", { flipbook: { frame: [200, 200], count: 25, fps: 24 } }],
+    ["sheet_sparkle", 130462058723071, "Flipbook of white sparkles (25 frames).", { flipbook: { frame: [200, 200], count: 25, fps: 24 } }]
+  ]),
+  ...rows("sheet", ROLL, [
+    ["burst_green", 103192850798425, "Sparkle burst from the roll FX sheet.", { rect: [46, 558, 128, 100] }],
+    ["burst_pink", 103192850798425, "Sparkle burst from the roll FX sheet.", { rect: [233, 560, 141, 92] }],
+    ["burst_gold", 103192850798425, "Sparkle burst from the roll FX sheet.", { rect: [420, 558, 128, 96] }],
+    ["burst_red", 103192850798425, "Sparkle burst from the roll FX sheet.", { rect: [594, 558, 191, 104] }],
+    ["burst_purple", 103192850798425, "Sparkle burst from the roll FX sheet.", { rect: [842, 558, 145, 96] }],
+    ["arrow_left", 121283687308405, "Chunky glowing arrow pointing left (reel and carousel arrows).", { rect: [27, 46, 153, 243] }],
+    ["arrow_right", 121283687308405, "Chunky glowing arrow pointing right.", { rect: [305, 46, 155, 243] }],
+    ["pointer_down", 121283687308405, "Triangle pointer pointing down (marks the winning slot from above).", { rect: [750, 90, 246, 172] }],
+    ["pointer_up", 121283687308405, "Triangle pointer pointing up (marks the winning slot from below).", { rect: [487, 76, 247, 184] }],
+    ["divider_glow", 78120143794376, "Tall glowing divider bar between reel windows.", { rect: [190, 5, 134, 1014] }]
+  ]),
+  // Icons: "art:<id>" in a blueprint. Glossy cartoon drawings with a dark outline.
+  ...rows("icon", SHOP, [
+    ["cart_red", 114047881370381, "Red shopping cart (shop button)."],
+    ["index_book", 99824472018521, "Blue book (index / collection button)."]
+  ]),
+  ...rows("icon", HUD, [
+    ["shop_stall", 98532188147612, "Red striped market stall (shop)."],
+    ["gift_box_red", 134147866725145, "Red gift box with a gold bow (rewards)."],
+    ["daily_calendar", 109704925145696, 'Calendar page "31" (daily rewards).'],
+    ["codes_check", 72746667823453, "Blue checkbox tile (codes)."],
+    ["lucky_wheel", 111942065718252, "Colourful prize wheel (spins, lucky wheel)."],
+    ["playtime_clock", 94589357010909, "Red round clock (playtime rewards, timers)."],
+    ["cash_stack", 114670692310127, "Stack of green banknotes (cash counter)."],
+    ["cash_pile", 121787272382680, "Big pile of green banknotes (cash packs)."],
+    ["cash_bills", 114853479680843, "Spread of green banknotes (small cash pack)."],
+    ["money_bag_cash", 90436117785893, "Money bag stuffed with banknotes."],
+    ["cash_chest", 116300086558033, "Treasure chest full of banknotes (big cash pack)."],
+    ["gem_chest", 106246745912188, "Treasure chest full of blue gems."],
+    ["gem_pile", 80110378363996, "Pile of blue gems."],
+    ["secret_potion", 87739394345383, "Purple potion bottle (secret pack, boosts)."],
+    ["starter_chest", 117811304726475, "Red and gold chest (starter pack)."],
+    ["teleport_bolt", 136019315299605, "Orange lightning bolt (teleport, energy)."],
+    ["speed_sneaker", 87960784357552, "Blue sneaker with motion lines (speed boost)."],
+    ["cash_x2", 110043304971921, 'Gold coin with banknotes and "x2" (double cash).'],
+    ["growth_timer", 129449151240797, "Stopwatch with a fast-forward arrow (faster growth)."],
+    ["settings_gear", 18801194936, "Grey gear (settings)."],
+    ["prize_wheel", 84050582039377, "Flat four-colour prize wheel (spinner face)."],
+    ["arrow_marker", 139392047506639, "White down arrow (wheel pointer, tutorial marker)."]
+  ]),
+  ...rows("icon", ROLL, [
+    ["cash_wad", 115852657178977, "Wad of banknotes (roll reward)."],
+    ["gift_pink", 99800639685368, "Pink gift box (roll reward)."],
+    ["dark_sword", 110085353021953, "Dark red sword (weapon reward)."],
+    ["crystal_purple", 137332432026017, "Purple crystal (gem reward)."],
+    ["mystery_box", 85979321646554, "Golden mystery box with a question mark."],
+    ["magic_potion", 77077105501840, "Cyan magic potion."],
+    ["mystery_cube", 113188932843393, "Blue glowing mystery cube."]
+  ]),
+  ...rows("icon", DONORS, [
+    ["crown_jewel", 137554624920693, "Gold crown with red and blue jewels (top 1)."],
+    ["medal_gold", 111603894503436, "Gold medal on a purple ribbon (1st place)."],
+    ["medal_silver", 101116310498393, "Silver medal on a purple ribbon (2nd place)."],
+    ["medal_bronze", 72164854848116, "Bronze medal on a purple ribbon (3rd place)."],
+    ["trophy_gold", 85349036747965, "Gold trophy cup (leaderboards)."],
+    ["robux_outline", 8973045221, "White Robux hexagon outline (donations)."]
+  ]),
+  ...rows("icon", TREE, [
+    ["golden_egg", 98913345690870, "Shiny golden egg."],
+    ["egg_grab", 101326031808209, "Hand grabbing an egg (steal, quick hands)."],
+    ["winged_sneaker", 132798673766498, "Red sneaker with speed lines (walk speed)."],
+    ["egg_basket", 101449658704275, "Backpack full of eggs (carry capacity)."],
+    ["ninja", 73143673914712, "Ninja head (stealth)."],
+    ["crown_egg", 78964322234293, "Egg wearing a gold crown (master thief, VIP)."],
+    ["money_bag", 85240911364466, "Money bag with a dollar sign (income)."],
+    ["price_tag", 87243510026053, "Red price tag with an up arrow (better prices)."],
+    ["moon_coins", 138969982966036, "Sleeping moon over coins (offline earnings)."],
+    ["chart_up", 98384213458571, "Green bar chart going up (investments, growth)."],
+    ["golden_hand", 70779069754049, "Golden hand with sparkles (golden touch, luck)."],
+    ["hourglass_lock", 81672501048451, "Hourglass with a padlock (lock time)."],
+    ["alarm_siren", 95832871153954, "Red alarm siren (alarm, alert)."],
+    ["laser_trap", 97538406270467, "Red laser grid between posts (traps, defense)."],
+    ["brick_shield", 88485540946854, "Brick wall with a blue shield (walls, defense)."],
+    ["guard_dog", 86481460687666, "Bulldog with a spiked collar (guard)."],
+    ["hatch_timer", 113885591039518, "Stopwatch hatching an egg (fast hatch)."],
+    ["lucky_egg", 129674481766866, "Egg with a four-leaf clover (luck)."],
+    ["nest_plus", 81218686590909, "Nest with a green plus (extra slots)."],
+    ["shiny_egg", 134618985137478, "Sparkling white egg (shiny chance)."],
+    ["dna_helix", 131813378431116, "Glowing purple DNA helix (mutations)."]
+  ]),
+  // Christmas set (theme.season "christmas").
+  ...rows(
+    "icon",
+    XMAS,
+    [
+      ["xmas_gift_blue", 91625956253672, "Blue Christmas gift with a bow."],
+      ["xmas_gift_gold", 114597760594599, "Gold Christmas gift with a bow."],
+      ["xmas_gift_green", 74442142635462, "Green Christmas gift with a bow."],
+      ["xmas_gift_purple", 103912239389600, "Purple Christmas gift with a bow."],
+      ["xmas_gift_red", 75045152700851, "Red Christmas gift with a bow."],
+      ["xmas_gift_open", 81828561172344, "Opened gift box with light coming out."],
+      ["xmas_mystery_gift", 111306401641230, "Gift with a question mark (mystery reward)."],
+      ["xmas_candy_cane", 110404116236591, "Red and white candy cane."],
+      ["xmas_gingerbread", 122608788428460, "Gingerbread man."],
+      ["xmas_coins_small", 115609577901488, "Small pile of gold coins with snow."],
+      ["xmas_coins_medium", 73645336668348, "Medium pile of gold coins with snow."],
+      ["xmas_coins_large", 114403036905686, "Large pile of gold coins with snow."],
+      ["xmas_gems_small", 79455474691694, "Small pile of icy gems."],
+      ["xmas_gems_medium", 135509362265046, "Medium pile of icy gems."],
+      ["xmas_gems_large", 107907681889286, "Large pile of icy gems."],
+      ["xmas_advent", 134224138834627, "Advent calendar tile."],
+      ["xmas_gift_tile", 139254436983936, "Gift on a rounded tile (HUD rewards button)."],
+      ["xmas_snowman_tile", 94951849927660, "Snowman on a rounded tile."],
+      ["xmas_star_tile", 134867638812602, "Gold star on a rounded tile."],
+      ["xmas_stocking_tile", 132656386666833, "Christmas stocking on a rounded tile."],
+      ["xmas_tree_tile", 120328063489961, "Christmas tree on a rounded tile."],
+      ["xmas_ornament_blue", 120791696224665, "Blue ornament with a snowflake."],
+      ["xmas_ornament_red", 129049116534654, "Red ornament with a snowflake."],
+      ["xmas_bell", 97977794987839, "Golden bell with a red bow."],
+      ["xmas_santa_hat", 82500942762159, "Santa hat."],
+      ["xmas_pinecone", 85604873438779, "Snowy pinecone."],
+      ["xmas_presents", 120251223072707, "Small pile of presents."],
+      ["xmas_snowman", 72679526803681, "Snowman with a scarf."],
+      ["xmas_tree", 94761250530187, "Decorated Christmas tree."],
+      ["xmas_chest_blue", 129600794689090, "Closed blue chest (tier reward)."],
+      ["xmas_chest_blue_open", 72786017155447, "Open blue chest."],
+      ["xmas_chest_gold", 77063944627787, "Closed gold chest (best tier reward)."],
+      ["xmas_chest_gold_open", 110456990952261, "Open gold chest."],
+      ["xmas_chest_green", 88384259778901, "Closed green chest."],
+      ["xmas_chest_green_open", 139777587645355, "Open green chest."],
+      ["xmas_chest_red", 110136592750132, "Closed red chest."],
+      ["xmas_chest_red_open", 81365491312338, "Open red chest."],
+      ["xmas_mount_bear", 100853898970114, "Polar bear mount."],
+      ["xmas_mount_penguin", 128351297649518, "Penguin mount."],
+      ["xmas_mount_reindeer", 92896771989112, "Reindeer mount."],
+      ["xmas_mount_sled", 136064403263781, "Wooden sled."],
+      ["xmas_beanie", 126517969093965, "Winter beanie."],
+      ["xmas_thermos", 81328563899068, "Hot cocoa thermos."],
+      ["xmas_shovel", 128405944932213, "Snow shovel."],
+      ["xmas_mittens", 91114237984526, "Pair of mittens."],
+      ["xmas_star", 139493918191915, "Shiny gold star (progress milestone)."]
+    ],
+    "christmas"
+  ),
+  ...rows(
+    "decor",
+    XMAS,
+    [
+      ["xmas_snow_cap", 126893793110715, "Snow strip with drips. Sits on the top edge of a panel or header.", { size: [1024, 207] }],
+      ["xmas_snow_cap_b", 129556362959903, "Snow strip, softer variant.", { size: [1024, 233] }],
+      ["xmas_tile_snow", 72104068981524, "Small snow cap for the top of a HUD tile or button.", { size: [256, 101] }],
+      ["xmas_icicles", 81815694260711, "Row of icicles hanging under a bar.", { size: [1024, 194] }],
+      ["xmas_garland", 96783883197341, "Green pine garland.", { size: [1024, 233] }],
+      ["xmas_holly", 121626857392151, "Holly leaves with red berries (corner decoration).", { size: [509, 366] }],
+      ["xmas_bow", 114179107515438, "Big red ribbon bow.", { size: [1024, 758] }],
+      ["xmas_bulb_red", 110493690030771, "Red Christmas light bulb.", { size: [301, 500] }],
+      ["xmas_bulb_green", 121830822457320, "Green Christmas light bulb.", { size: [302, 500] }],
+      ["xmas_bulb_blue", 85937766659313, "Blue Christmas light bulb.", { size: [301, 500] }],
+      ["xmas_bulb_yellow", 139497741799355, "Yellow Christmas light bulb.", { size: [301, 500] }],
+      ["xmas_bulb_orange", 101509118152714, "Orange Christmas light bulb.", { size: [301, 500] }],
+      ["xmas_flake", 75893055842429, "White snowflake (falling snow particles).", { size: [256, 256] }],
+      ["xmas_frost", 115582683720592, "Frosted screen-edge vignette.", { size: [1024, 576] }],
+      ["xmas_presents_pile", 92478786076077, "Pile of presents (panel corner decoration).", { size: [1024, 966] }],
+      ["xmas_santa_hat_big", 77608067416278, "Santa hat (drape on a corner).", { size: [1024, 791] }]
+    ],
+    "christmas"
+  ),
+  // Halloween set (theme.season "halloween").
+  ...rows(
+    "icon",
+    SPOOKY,
+    [
+      ["spooky_pumpkin_cart", 135459704541431, "Jack-o'-lantern in a shopping cart (spooky shop)."],
+      ["spooky_ghost", 102272142955403, "Cute white ghost."],
+      ["spooky_bat", 114579029530360, "Purple bat."]
+    ],
+    "halloween"
+  ),
+  ...rows(
+    "decor",
+    SPOOKY,
+    [
+      ["spooky_bats", 80334952318987, "Row of purple bats (above a header).", { size: [420, 160] }],
+      ["spooky_branch", 85894282611151, "Twisted branch with a hanging lantern (corner decoration).", { size: [420, 420] }],
+      ["spooky_bolt_v", 137241563026907, "Purple lightning bolt, V shape.", { size: [420, 420] }],
+      ["spooky_bolt_w", 117109551766887, "Purple lightning bolt, W shape.", { size: [420, 420] }],
+      ["spooky_bolt_tall", 132218423309659, "Purple lightning bolt, vertical.", { size: [420, 420] }],
+      ["spooky_bolt_hook", 77996059090018, "Purple lightning bolt, hook.", { size: [420, 420] }],
+      ["spooky_bolt_long", 102313285155895, "Purple lightning bolt, horizontal.", { size: [420, 420] }],
+      ["spooky_bolt_fork", 126591111376016, "Purple lightning bolt, fork.", { size: [420, 420] }]
+    ],
+    "halloween"
+  )
+];
+var BY_ID2 = new Map(KIT_ART.map((a) => [a.id, a]));
+function kitArt(id) {
+  return BY_ID2.get(id);
+}
+
 // packages/shared/src/ui-library.ts
 var UI_LIBRARY = [
   { id: "ui_rays", assetId: 111943703607898, description: "Soft sunburst: 16 tapered rays around an empty center. Rotating sunburst behind shop items and rewards." },
@@ -37228,7 +37503,7 @@ var UI_LIBRARY = [
   { id: "ui_pattern_noise", assetId: 117798471592522, tile: 128, description: "Seamless soft grunge noise. Horror and rustic panels." }
 ];
 var byId = new Map(UI_LIBRARY.map((t) => [t.id, t]));
-var UI_PATTERNS = ["dots", "stars", "stripes", "hex", "grid", "noise"];
+var UI_PATTERNS = ["dots", "stars", "stripes", "hex", "grid", "noise", "studs"];
 
 // packages/shared/src/gui-v2.ts
 var IconSpec = external_exports.union([
@@ -37288,7 +37563,9 @@ var Component = external_exports.lazy(
       variant: external_exports.enum(["title", "body"]).optional(),
       color: Hex.optional(),
       align: external_exports.enum(["left", "center", "right"]).optional(),
-      lines: external_exports.int().min(1).max(6).optional()
+      lines: external_exports.int().min(1).max(6).optional(),
+      /** Light band sweeping over the letters (big titles, event names). */
+      shine: external_exports.boolean().optional()
     }),
     external_exports.object({ type: external_exports.literal("Icon"), name: Name, icon: IconSpec, size: external_exports.number().min(16).max(260).optional(), anim: external_exports.enum(["float", "pulse", "spin", "wiggle", "none"]).optional(), fx: Fx }),
     external_exports.object({ type: external_exports.literal("Image"), name: Name, texture: external_exports.string().max(40), width: external_exports.number().min(16).max(800), height: external_exports.number().min(16).max(600), anim: external_exports.enum(["float", "pulse", "none"]).optional() }),
@@ -37303,9 +37580,35 @@ var Component = external_exports.lazy(
       badge: external_exports.union([external_exports.int().min(0).max(999), external_exports.literal("!")]).optional(),
       color: Hex.optional(),
       shape: external_exports.enum(["square", "circle"]).optional(),
-      size: external_exports.number().min(40).max(140).optional()
+      size: external_exports.number().min(40).max(140).optional(),
+      /** Main HUD call to action (the shop): falling icon copies inside the tile and a shine. */
+      highlight: external_exports.boolean().optional()
     }),
-    external_exports.object({ type: external_exports.literal("CurrencyPill"), name: Name, icon: IconSpec, value: external_exports.string().max(20), color: Hex.optional(), plus: external_exports.boolean().optional(), opens: InstanceName.optional(), width: external_exports.number().min(100).max(360).optional() }),
+    external_exports.object({
+      type: external_exports.literal("CurrencyPill"),
+      name: Name,
+      icon: IconSpec,
+      value: external_exports.string().max(20),
+      color: Hex.optional(),
+      plus: external_exports.boolean().optional(),
+      opens: InstanceName.optional(),
+      width: external_exports.number().min(100).max(360).optional(),
+      /** leaderstats value to follow ("Coins"): the pill counts up/down with a +/- popup and sounds. */
+      bind: external_exports.string().min(1).max(30).optional()
+    }),
+    external_exports.object({
+      type: external_exports.literal("Offer"),
+      name: Name,
+      title: external_exports.string().max(24),
+      icon: IconSpec,
+      price: Price,
+      ribbon: external_exports.string().max(14).optional(),
+      color: Hex.optional(),
+      productId: external_exports.int().positive().optional(),
+      gamePassId: external_exports.int().positive().optional(),
+      action: Action,
+      size: external_exports.number().min(90).max(200).optional()
+    }),
     external_exports.object({ type: external_exports.literal("ProgressBar"), name: Name, value: external_exports.number().min(0).max(1), label: external_exports.string().max(40).optional(), color: Hex.optional(), width: external_exports.number().min(60).max(800).optional() }),
     external_exports.object({ type: external_exports.literal("Toggle"), name: Name, label: external_exports.string().max(40), on: external_exports.boolean().optional() }),
     external_exports.object({ type: external_exports.literal("Slider"), name: Name, label: external_exports.string().max(40), value: external_exports.number().min(0).max(1).optional(), color: Hex.optional() }),
@@ -37445,7 +37748,9 @@ var GuiBlueprintV2 = external_exports.object({
     titleFont: GuiFont.optional(),
     bodyFont: GuiFont.optional(),
     /** Colours from the game that replace the kit's (shapes stay). */
-    palette: PaletteOverride.optional()
+    palette: PaletteOverride.optional(),
+    /** Seasonal decoration over the kit (snow caps, lights and falling snow; bats and bolts). */
+    season: external_exports.enum(SEASONS).optional()
   }).default({}),
   /** fullscreen = main menu or loading screen: a backdrop covers the whole screen. */
   screen: external_exports.enum(["overlay", "fullscreen"]).default("overlay"),
@@ -37483,6 +37788,13 @@ var GuiBlueprintV2 = external_exports.object({
     const tex = typeof spec === "string" ? spec.match(/^tex:(.+)$/)?.[1] : "texture" in spec ? spec.texture : void 0;
     if (tex) {
       textureRefs.push({ id: tex, path });
+      return;
+    }
+    const art = typeof spec === "string" ? spec.match(/^art:(.+)$/)?.[1] : void 0;
+    if (art !== void 0) {
+      const entry = kitArt(art);
+      if (!entry || entry.kind !== "icon" && entry.kind !== "decor")
+        ctx.addIssue({ code: "custom", message: `"art:${art}" is not a kit art icon (see the list of art icons)`, path });
       return;
     }
     const concept = typeof spec === "string" ? spec.split(":")[0] : "library" in spec ? spec.library : "";
@@ -37529,6 +37841,11 @@ var GuiBlueprintV2 = external_exports.object({
       case "CurrencyPill":
         checkIcon(c.icon, [...path, "icon"]);
         checkTarget(c.opens, [...path, "opens"]);
+        break;
+      case "Offer":
+        checkIcon(c.icon, [...path, "icon"]);
+        checkIcon(c.price.icon, [...path, "price", "icon"]);
+        checkAction(c.action, [...path, "action"]);
         break;
       case "ShopCard":
         checkIcon(c.icon, [...path, "icon"]);
@@ -38117,21 +38434,21 @@ server.registerTool(
     if (preset) {
       const files = await presetFiles(preset);
       const data = JSON.parse(await readFile(files.propertiesFile, "utf8"));
-      const rows2 = data.nodes.filter(
+      const rows3 = data.nodes.filter(
         (n) => !className || n.class === className
       );
       return {
         ...files,
-        total: rows2.length,
-        nodes: rows2.slice(offset, offset + limit),
-        nextOffset: offset + limit < rows2.length ? offset + limit : null
+        total: rows3.length,
+        nodes: rows3.slice(offset, offset + limit),
+        nextOffset: offset + limit < rows3.length ? offset + limit : null
       };
     }
-    const rows = searchAuras(await list(), query);
+    const rows2 = searchAuras(await list(), query);
     return {
-      total: rows.length,
-      presets: rows.slice(offset, offset + limit),
-      nextOffset: offset + limit < rows.length ? offset + limit : null
+      total: rows2.length,
+      presets: rows2.slice(offset, offset + limit),
+      nextOffset: offset + limit < rows2.length ? offset + limit : null
     };
   })
 );
@@ -38182,7 +38499,7 @@ server.registerTool(
       loop: external_exports.boolean().optional().describe("anim: repetir em loop"),
       gameStyle: external_exports.enum(["cartoon", "anime", "horror", "fantasy", "scifi", "modern", "retro", "sport"]).optional().describe("GUI: genre of the game; it decides the fonts"),
       audience: external_exports.enum(["kids", "teen", "adult"]).optional().describe("GUI: who plays the game"),
-      kit: GuiKitId.optional().describe("GUI: visual kit (simulator, casual, rustic, dark, neon, anime, horror, clean)"),
+      kit: GuiKitId.optional().describe("GUI: visual kit (simulator, casual, rustic, dark, neon, anime, horror, clean, studs)"),
       gameProfile: GameProfile.optional().describe(
         "GUI: what you learned analysing the game (analyze-game-ui + screenshots): genre, audience, kit, palette, fonts, currencies, products with ids, systems, platform, existing UI"
       ),
