@@ -38060,6 +38060,76 @@ var AnimationClip = external_exports.object({
     ctx.addIssue({ code: "custom", path: ["keyframes"], message: "pose at least one joint" });
 });
 
+// packages/shared/src/audio.ts
+var AUDIO_LIMITS = { sfx: 12, music: 4 };
+var MUSIC_SECONDS = { min: 10, max: 360, default: 90 };
+var SoundId = external_exports.string().regex(/^[a-z][a-z0-9_]{0,31}$/, "id: lowercase snake_case (a-z, 0-9, _), up to 32 characters");
+var SoundKey = external_exports.enum([
+  "Cm",
+  "C#m",
+  "Dm",
+  "D#m",
+  "Em",
+  "Fm",
+  "F#m",
+  "Gm",
+  "G#m",
+  "Am",
+  "A#m",
+  "Bm",
+  "C",
+  "C#",
+  "D",
+  "D#",
+  "E",
+  "F",
+  "F#",
+  "G",
+  "G#",
+  "A",
+  "A#",
+  "B"
+]);
+var uniqueIds = (items) => new Set(items.map((i) => i.id)).size === items.length;
+var SoundEffect = external_exports.object({
+  id: SoundId,
+  label: external_exports.string().min(2).max(60).describe("Short name of the sound in the user's language"),
+  prompt: external_exports.string().min(10).max(500).describe(
+    "English description for the sound generator: the source, the action, its texture and length, and how it ends. One isolated sound, no music and no voice unless the request asks for them."
+  ),
+  event: external_exports.string().max(160).default("").describe("When the game plays it, in the user's language"),
+  loop: external_exports.boolean().default(false).describe("true only for ambiences and continuous sounds (rain, engine, wind, crowd)"),
+  volume: external_exports.number().min(0.05).max(1).default(0.5).describe("Roblox Sound.Volume"),
+  tempo: external_exports.number().int().min(40).max(240).optional().describe("Musical stingers and loops only: BPM"),
+  key: SoundKey.optional().describe("Musical stingers and loops only")
+});
+var SoundPack = external_exports.object({
+  name: InstanceName.describe("PascalCase name of the sound folder, e.g. SonsDoSimulador"),
+  title: external_exports.string().min(2).max(80),
+  sounds: external_exports.array(SoundEffect).min(1).max(AUDIO_LIMITS.sfx)
+}).refine((p) => uniqueIds(p.sounds), { message: "Each sound needs its own id.", path: ["sounds"] });
+var MusicTrack = external_exports.object({
+  id: SoundId,
+  label: external_exports.string().min(2).max(60).describe("Short name of the track in the user's language, e.g. Lobby"),
+  title: external_exports.string().min(1).max(80).describe("Song title"),
+  style: external_exports.string().min(10).max(1e3).describe("English comma-separated tags: genre, mood, lead instruments, tempo in BPM, and 'video game background music'"),
+  negativeTags: external_exports.string().max(200).default("").describe("English styles or instruments to avoid"),
+  instrumental: external_exports.boolean().default(true),
+  lyrics: external_exports.string().max(3e3).optional().describe("Only when instrumental is false: lyrics in the user's language with [Verse] and [Chorus] tags"),
+  seconds: external_exports.number().int().min(MUSIC_SECONDS.min).max(MUSIC_SECONDS.max).default(MUSIC_SECONDS.default),
+  event: external_exports.string().max(160).default("").describe("Where it plays: lobby, battle, shop..., in the user's language"),
+  loop: external_exports.boolean().default(true),
+  volume: external_exports.number().min(0.05).max(1).default(0.35).describe("Roblox Sound.Volume")
+}).refine((t) => t.instrumental || (t.lyrics?.trim().length ?? 0) >= 20, {
+  message: "A track with vocals needs lyrics (at least 20 characters).",
+  path: ["lyrics"]
+});
+var MusicPlan = external_exports.object({
+  name: InstanceName.describe("PascalCase name of the music folder, e.g. TrilhaDoLobby"),
+  title: external_exports.string().min(2).max(80),
+  tracks: external_exports.array(MusicTrack).min(1).max(AUDIO_LIMITS.music)
+}).refine((p) => uniqueIds(p.tracks), { message: "Each track needs its own id.", path: ["tracks"] });
+
 // packages/shared/src/model3d.ts
 var ModelCategory = external_exports.enum([
   "character",
@@ -38219,7 +38289,7 @@ function updateNotice(current, latest, client2, platform) {
 }
 
 // packages/mcp/src/cloud.ts
-var VERSION = "1.7.0";
+var VERSION = "1.8.0";
 var DEFAULT_SITE = "https://astroblox.site";
 var home = process.env.ASTROBLOX_HOME || join(homedir(), ".astroblox");
 var envFile = process.env.ASTROBLOX_ENV_FILE || join(home, ".env");
@@ -38470,7 +38540,11 @@ server.registerTool(
         animationScript: r.prices.llm + " cr\xE9dito(s) por anima\xE7\xE3o",
         image: r.prices.image + " cr\xE9ditos por imagem ou textura",
         model3d: r.prices.mesh + " cr\xE9ditos por modelo 3D gerado do zero (mais 1 imagem da refer\xEAncia)",
-        model3dFromImage: (r.prices.meshOwn ?? r.prices.mesh) + " cr\xE9ditos por modelo 3D feito da imagem do usu\xE1rio"
+        model3dFromImage: (r.prices.meshOwn ?? r.prices.mesh) + " cr\xE9ditos por modelo 3D feito da imagem do usu\xE1rio",
+        ...r.prices.sfx !== void 0 && {
+          soundEffect: r.prices.sfx + " cr\xE9ditos por efeito sonoro (o total do pedido arredonda para cima)",
+          music: r.prices.music + " cr\xE9ditos por m\xFAsica (vem em 2 vers\xF5es)"
+        }
       } : void 0,
       typicalCost: r.examples,
       freeTrial: r.trial ?? void 0,
@@ -38520,9 +38594,9 @@ server.registerTool(
 server.registerTool(
   "astroblox_plan_guide",
   {
-    description: "Instru\xE7\xF5es e JSON Schema para VOC\xCA escrever o plano de uma cria\xE7\xE3o (vfx, gui, model ou anim). Passe o plano em astroblox_create.plan: o or\xE7amento conta exatamente o que o plano pede, e cada anima\xE7\xE3o custa o pre\xE7o de animationScript em astroblox_plans.",
+    description: "Instru\xE7\xF5es e JSON Schema para VOC\xCA escrever o plano de uma cria\xE7\xE3o (vfx, gui, model, anim, sfx para efeitos sonoros ou music para m\xFAsicas). Passe o plano em astroblox_create.plan: o or\xE7amento conta exatamente o que o plano pede, e cada anima\xE7\xE3o custa o pre\xE7o de animationScript em astroblox_plans.",
     inputSchema: {
-      kind: external_exports.enum(["vfx", "gui", "model", "anim"]),
+      kind: external_exports.enum(["vfx", "gui", "model", "anim", "sfx", "music"]),
       kit: GuiKitId.optional().describe("gui: kit chosen after analysing the game (adds its golden example)")
     }
   },
@@ -38550,10 +38624,12 @@ async function uploadReference(file2) {
 server.registerTool(
   "astroblox_create",
   {
-    description: 'Abrir um preset gratuito ou calcular o or\xE7amento de VFX, modelo 3D (refer\xEAncia 2D + GLB texturizado), interface (GUI) ou anima\xE7\xE3o R15. Sempre que puder, escreva o plano com astroblox_plan_guide e envie em plan. Mostre ao usu\xE1rio a message ("Vai gastar at\xE9 X cr\xE9ditos") e o breakdown, pergunte se pode gerar e s\xF3 chame astroblox_confirm depois de um sim. Nunca cite nomes de modelos ou fornecedores de IA ao usu\xE1rio. Para interface (gui): analise o jogo antes (astroblox_plan_guide com kind gui traz os passos e o analisador Luau), escreva o plano vers\xE3o 2 e envie tamb\xE9m gameProfile.',
+    description: 'Abrir um preset gratuito ou calcular o or\xE7amento de VFX, modelo 3D (refer\xEAncia 2D + GLB texturizado), interface (GUI), anima\xE7\xE3o R15, efeitos sonoros (sfx) ou m\xFAsica (music). Sempre que puder, escreva o plano com astroblox_plan_guide e envie em plan. Mostre ao usu\xE1rio a message ("Vai gastar at\xE9 X cr\xE9ditos") e o breakdown, pergunte se pode gerar e s\xF3 chame astroblox_confirm depois de um sim. Nunca cite nomes de modelos ou fornecedores de IA ao usu\xE1rio. Para interface (gui): analise o jogo antes (astroblox_plan_guide com kind gui traz os passos e o analisador Luau), escreva o plano vers\xE3o 2 e envie tamb\xE9m gameProfile.',
     inputSchema: {
       request: external_exports.string().min(3).max(2e3),
-      kind: external_exports.enum(["vfx", "model", "gui", "anim", "3d", "model3d"]).default("vfx").describe("model: GLB texturizado; anim: anima\xE7\xE3o R15; 3d/model3d: kit para montar no Blender"),
+      kind: external_exports.enum(["vfx", "model", "gui", "anim", "sfx", "music", "3d", "model3d"]).default("vfx").describe(
+        "model: GLB texturizado; anim: anima\xE7\xE3o R15; sfx: efeitos sonoros (um .mp3 por som); music: m\xFAsicas de fundo (2 vers\xF5es cada); 3d/model3d: kit para montar no Blender"
+      ),
       plan: external_exports.record(external_exports.string(), external_exports.unknown()).optional().describe("Plano escrito por voc\xEA seguindo astroblox_plan_guide (deixa o roteiro de IA gr\xE1tis)"),
       quality: external_exports.enum(["game", "hd"]).optional().describe("model: game = low poly leve, hd = alta defini\xE7\xE3o"),
       referenceImage: external_exports.string().optional().describe("model: caminho local de uma imagem PNG/JPG/WEBP para reconstruir em 3D"),
@@ -38562,6 +38638,9 @@ server.registerTool(
       ),
       duration: external_exports.number().min(0.3).max(20).optional().describe("anim: dura\xE7\xE3o em segundos"),
       loop: external_exports.boolean().optional().describe("anim: repetir em loop"),
+      count: external_exports.number().int().min(1).max(12).optional().describe("sfx: no m\xE1ximo quantos sons (1-12, padr\xE3o 4); music: no m\xE1ximo quantas m\xFAsicas (1-4, padr\xE3o 1). Sem plan, a IA faz s\xF3 os que o pedido precisa."),
+      seconds: external_exports.number().int().min(10).max(360).optional().describe("music: dura\xE7\xE3o de cada m\xFAsica em segundos (10-360)"),
+      instrumental: external_exports.boolean().optional().describe("music: true = sem voz (padr\xE3o), false = com voz e letra"),
       gameStyle: external_exports.enum(["cartoon", "anime", "horror", "fantasy", "scifi", "modern", "retro", "sport"]).optional().describe("GUI: genre of the game; it decides the fonts"),
       audience: external_exports.enum(["kids", "teen", "adult"]).optional().describe("GUI: who plays the game"),
       kit: GuiKitId.optional().describe("GUI: visual kit (simulator, casual, rustic, dark, neon, anime, horror, clean, studs)"),
@@ -38580,7 +38659,7 @@ server.registerTool(
       images: external_exports.number().int().min(0).max(200).optional().describe("3d: images of the kit (1-4). gui without a plan: most images the AstroBlox planner may generate (default 8)")
     }
   },
-  tool(async ({ request, kind, plan, quality, referenceImage, reviewReference, duration: duration3, loop, gameStyle, audience, kit, gameProfile, preset, auraMode, gameContext, targetStyle, meshes, images }) => {
+  tool(async ({ request, kind, plan, quality, referenceImage, reviewReference, duration: duration3, loop, count, seconds, instrumental, gameStyle, audience, kit, gameProfile, preset, auraMode, gameContext, targetStyle, meshes, images }) => {
     if (kind === "vfx" && !plan && (preset || auraMode === "preset" || auraMode !== "generate" && /\bauras?\b/i.test(request))) {
       const entries = await list();
       if (!entries.length && !preset)
@@ -38616,7 +38695,11 @@ server.registerTool(
     } : order === "model" ? {
       quality: quality ?? "game",
       ...referenceImage ? { reference: await uploadReference(referenceImage) } : reviewReference && { review: true }
-    } : order === "anim" ? { ...duration3 && { duration: duration3 }, ...loop !== void 0 && { loop } } : order === "3d" ? { meshes, images: images ?? 2 } : {};
+    } : order === "anim" ? { ...duration3 && { duration: duration3 }, ...loop !== void 0 && { loop } } : order === "sfx" ? { count: Math.min(count ?? 4, 12) } : order === "music" ? {
+      count: Math.min(count ?? 1, 4),
+      ...seconds && { seconds },
+      ...instrumental !== void 0 && { instrumental }
+    } : order === "3d" ? { meshes, images: images ?? 2 } : {};
     const q = await api("quotes", { kind: order, prompt, options, ...plan && { plan } });
     const a = await api("account");
     const units = q.breakdown?.units ?? {};
@@ -38633,6 +38716,8 @@ server.registerTool(
         units.mesh && { item: "Modelo 3D", units: units.mesh, credits: units.mesh * unitPrice.mesh },
         units.meshOwn && { item: "Modelo 3D da sua imagem", units: units.meshOwn, credits: units.meshOwn * unitPrice.meshOwn },
         units.gui && { item: "Montagem da interface (kit, componentes, anima\xE7\xF5es e efeitos)", units: units.gui, credits: units.gui * unitPrice.gui },
+        units.sfx && { item: "Efeitos sonoros (at\xE9)", units: units.sfx, credits: units.sfx * unitPrice.sfx },
+        units.music && { item: "M\xFAsicas, 2 vers\xF5es cada (at\xE9)", units: units.music, credits: units.music * unitPrice.music },
         q.breakdown?.discount && { item: "Desconto por volume de imagens", credits: -q.breakdown.discount },
         order === "gui" && { item: "\xCDcones da biblioteca AstroBlox", credits: 0, note: "gr\xE1tis" }
       ].filter(Boolean),
