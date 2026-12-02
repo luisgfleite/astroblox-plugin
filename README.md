@@ -2,7 +2,7 @@
 
 Crie **VFX, modelos 3D, interfaces animadas, animações R15, efeitos sonoros e músicas** para Roblox a partir de uma descrição, e instale tudo no Roblox Studio pelo seu agente.
 
-Versão 1.9.0 · [astroblox.site](https://astroblox.site)
+Versão 1.9.1 · [astroblox.site](https://astroblox.site)
 
 ## Instalar com um comando
 

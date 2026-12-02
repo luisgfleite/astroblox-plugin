@@ -38289,7 +38289,7 @@ function updateNotice(current, latest, client2, platform) {
 }
 
 // packages/mcp/src/cloud.ts
-var VERSION = "1.9.0";
+var VERSION = "1.9.1";
 var DEFAULT_SITE = "https://astroblox.site";
 var home = process.env.ASTROBLOX_HOME || join(homedir(), ".astroblox");
 var envFile = process.env.ASTROBLOX_ENV_FILE || join(home, ".env");
@@ -38539,11 +38539,10 @@ server.registerTool(
       pricePerUnit: r.prices ? {
         animationScript: r.prices.llm + " cr\xE9dito(s) por anima\xE7\xE3o",
         image: r.prices.image + " cr\xE9ditos por imagem ou textura",
-        model3d: r.prices.mesh + " cr\xE9ditos por modelo 3D gerado do zero (mais 1 imagem da refer\xEAncia)",
-        model3dFromImage: (r.prices.meshOwn ?? r.prices.mesh) + " cr\xE9ditos por modelo 3D feito da imagem do usu\xE1rio",
-        ...r.flash && r.prices.meshFlash !== void 0 && {
-          model3dFlash: r.prices.meshFlash + " cr\xE9ditos por modelo 3D Flash (quality flash: low poly, mais r\xE1pido e barato)"
-        },
+        // Light models (quality game) are made on AstroBlox's own GPU while the site keeps it on.
+        model3d: (r.flash && r.prices.meshFlash !== void 0 ? r.prices.meshFlash : r.prices.mesh) + " cr\xE9ditos por modelo 3D leve para jogo (quality game), mais 1 imagem da refer\xEAncia",
+        model3dHd: r.prices.mesh + " cr\xE9ditos por modelo 3D em alta defini\xE7\xE3o (quality hd), mais 1 imagem da refer\xEAncia",
+        model3dFromImage: (r.flash && r.prices.meshFlash !== void 0 ? r.prices.meshFlash : r.prices.meshOwn ?? r.prices.mesh) + " cr\xE9ditos por modelo 3D leve feito da imagem do usu\xE1rio (em alta defini\xE7\xE3o, " + (r.prices.meshOwn ?? r.prices.mesh) + ")",
         ...r.prices.sfx !== void 0 && {
           soundEffect: r.prices.sfx + " cr\xE9ditos por efeito sonoro (o total do pedido arredonda para cima)",
           music: r.prices.music + " cr\xE9ditos por m\xFAsica (vem em 2 vers\xF5es)"
@@ -38634,7 +38633,7 @@ server.registerTool(
         "model: GLB texturizado; anim: anima\xE7\xE3o R15; sfx: efeitos sonoros (um .mp3 por som); music: m\xFAsicas de fundo (2 vers\xF5es cada); 3d/model3d: kit para montar no Blender"
       ),
       plan: external_exports.record(external_exports.string(), external_exports.unknown()).optional().describe("Plano escrito por voc\xEA seguindo astroblox_plan_guide (deixa o roteiro de IA gr\xE1tis)"),
-      quality: external_exports.enum(["game", "hd", "flash"]).optional().describe("model: game = low poly leve, hd = alta defini\xE7\xE3o, flash = low poly mais r\xE1pido e barato (quando astroblox_plans mostrar model3dFlash)"),
+      quality: external_exports.enum(["game", "hd"]).optional().describe("model: game = leve para jogo (low poly, o padr\xE3o; mais r\xE1pido e barato), hd = alta defini\xE7\xE3o (objetos pesados ou com muito detalhe, mais caro)"),
       referenceImage: external_exports.string().optional().describe("model: caminho local de uma imagem PNG/JPG/WEBP para reconstruir em 3D"),
       reviewReference: external_exports.boolean().default(true).describe(
         "model sem referenceImage: pausa depois da refer\xEAncia 2D para o usu\xE1rio aprovar antes do 3D (astroblox_reference). Use false s\xF3 se o usu\xE1rio pedir para n\xE3o revisar."
@@ -38718,7 +38717,7 @@ server.registerTool(
         units.image && { item: "Imagens e texturas", units: units.image, credits: units.image * unitPrice.image },
         units.mesh && { item: "Modelo 3D", units: units.mesh, credits: units.mesh * unitPrice.mesh },
         units.meshOwn && { item: "Modelo 3D da sua imagem", units: units.meshOwn, credits: units.meshOwn * unitPrice.meshOwn },
-        units.meshFlash && { item: "Modelo 3D Flash", units: units.meshFlash, credits: units.meshFlash * unitPrice.meshFlash },
+        units.meshFlash && { item: "Modelo 3D leve para jogo", units: units.meshFlash, credits: units.meshFlash * unitPrice.meshFlash },
         units.gui && { item: "Montagem da interface (kit, componentes, anima\xE7\xF5es e efeitos)", units: units.gui, credits: units.gui * unitPrice.gui },
         units.sfx && { item: "Efeitos sonoros (at\xE9)", units: units.sfx, credits: units.sfx * unitPrice.sfx },
         units.music && { item: "M\xFAsicas, 2 vers\xF5es cada (at\xE9)", units: units.music, credits: units.music * unitPrice.music },
