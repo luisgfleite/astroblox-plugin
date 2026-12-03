@@ -38187,6 +38187,41 @@ var GameProfile = external_exports.object({
   notes: external_exports.string().max(800).optional()
 });
 
+// packages/shared/src/thumbnail.ts
+var THUMB_LIMITS = { images: 6, variations: 3, uploads: 4, references: 2 };
+var ThumbFormat = external_exports.enum(["thumb", "icon"]);
+var ThumbStyle = external_exports.enum(["render", "ingame", "cartoon", "anime", "horror", "minimal"]);
+var ThumbFont = external_exports.enum(["luckiest", "bangers", "fredoka", "montserrat"]);
+var ThumbnailShot = external_exports.object({
+  id: external_exports.string().regex(/^[a-z][a-z0-9_]{0,23}$/, "id: lowercase snake_case, up to 24 characters").describe("File name of this image, e.g. capa_1 or icone_1"),
+  format: ThumbFormat.describe("thumb = 16:9 thumbnail (1920x1080), icon = square icon (512x512)"),
+  hook: external_exports.string().min(10).max(300).describe("In the user's language: what a player understands in one second, the promise of the game"),
+  subject: external_exports.string().min(10).max(600).describe("English: the focal character or object and ONE clear action, pose and facial expression"),
+  setting: external_exports.string().min(5).max(500).describe("English: the background, simplified, taken from the game's own world"),
+  camera: external_exports.string().min(5).max(200).describe("English: shot size, angle and lens, e.g. low-angle medium close-up, 24mm"),
+  composition: external_exports.string().min(5).max(300).describe("English: where the subject sits (rule of thirds), the depth layers and the empty area kept for the title"),
+  lighting: external_exports.string().min(5).max(300).describe("English: key light direction and colour, rim light and mood, as physical light"),
+  title: external_exports.string().max(40).default("").describe("Text AstroBlox draws on top with a real font (never painted by the image model); empty for no text"),
+  // Never the bottom: Roblox covers the bottom of a thumbnail with the player count.
+  titleSide: external_exports.enum(["left", "right", "top"]).default("left").describe("Where the empty area for the title is")
+});
+var ThumbnailBrief = external_exports.object({
+  name: InstanceName.describe("PascalCase name of the set, e.g. CapaDoSimulador"),
+  title: external_exports.string().min(2).max(80).describe("Short name of the order in the user's language"),
+  game: external_exports.string().min(10).max(400).describe("In the user's language: the game, its genre and core loop, as the thumbnail must sell it"),
+  style: ThumbStyle,
+  palette: external_exports.array(Hex).min(2).max(5).describe("The game's main colours, strongest first"),
+  font: ThumbFont.default("luckiest").describe("Title font: luckiest (loud, fun), bangers (comic), fredoka (round, kids), montserrat (serious, horror)"),
+  titleColor: Hex.default("#FFFFFF"),
+  outlineColor: Hex.default("#1B1B2F"),
+  references: external_exports.array(external_exports.string().uuid()).max(THUMB_LIMITS.references).default([]).describe("Ids of the library references whose look fits best (only from the list given)"),
+  avoid: external_exports.string().max(300).default("").describe("English: what this thumbnail must not show"),
+  shots: external_exports.array(ThumbnailShot).min(1).max(THUMB_LIMITS.images)
+}).refine((b) => new Set(b.shots.map((s) => s.id)).size === b.shots.length, {
+  message: "Each image needs its own id.",
+  path: ["shots"]
+});
+
 // packages/shared/src/index.ts
 var BlueprintKind = external_exports.enum(["vfx", "gui", "icon"]);
 var AnyGuiBlueprint = external_exports.unknown().transform((value, ctx) => {
@@ -38289,7 +38324,7 @@ function updateNotice(current, latest, client2, platform) {
 }
 
 // packages/mcp/src/cloud.ts
-var VERSION = "1.9.1";
+var VERSION = "1.10.0";
 var DEFAULT_SITE = "https://astroblox.site";
 var home = process.env.ASTROBLOX_HOME || join(homedir(), ".astroblox");
 var envFile = process.env.ASTROBLOX_ENV_FILE || join(home, ".env");
@@ -38546,6 +38581,9 @@ server.registerTool(
         ...r.prices.sfx !== void 0 && {
           soundEffect: r.prices.sfx + " cr\xE9ditos por efeito sonoro (o total do pedido arredonda para cima)",
           music: r.prices.music + " cr\xE9ditos por m\xFAsica (vem em 2 vers\xF5es)"
+        },
+        ...r.prices.thumb !== void 0 && {
+          thumbnail: r.prices.thumb + " cr\xE9ditos por capa 16:9 ou \xEDcone pintado (kind thumb)"
         }
       } : void 0,
       typicalCost: r.examples,
@@ -38596,9 +38634,9 @@ server.registerTool(
 server.registerTool(
   "astroblox_plan_guide",
   {
-    description: "Instru\xE7\xF5es e JSON Schema para VOC\xCA escrever o plano de uma cria\xE7\xE3o (vfx, gui, model, anim, sfx para efeitos sonoros ou music para m\xFAsicas). Passe o plano em astroblox_create.plan: o or\xE7amento conta exatamente o que o plano pede, e cada anima\xE7\xE3o custa o pre\xE7o de animationScript em astroblox_plans.",
+    description: "Instru\xE7\xF5es e JSON Schema para VOC\xCA escrever o plano de uma cria\xE7\xE3o (vfx, gui, model, anim, sfx para efeitos sonoros, music para m\xFAsicas ou thumb para capas e \xEDcone da p\xE1gina do jogo). Passe o plano em astroblox_create.plan: o or\xE7amento conta exatamente o que o plano pede, e cada anima\xE7\xE3o custa o pre\xE7o de animationScript em astroblox_plans. thumb traz tamb\xE9m a biblioteca de refer\xEAncias (library) para escolher as ids.",
     inputSchema: {
-      kind: external_exports.enum(["vfx", "gui", "model", "anim", "sfx", "music"]),
+      kind: external_exports.enum(["vfx", "gui", "model", "anim", "sfx", "music", "thumb"]),
       kit: GuiKitId.optional().describe("gui: kit chosen after analysing the game (adds its golden example)")
     }
   },
@@ -38606,7 +38644,7 @@ server.registerTool(
 );
 async function uploadReference(file2) {
   const bytes = await readFile(file2);
-  if (bytes.length > 8 * 1024 * 1024) throw new Friendly("A imagem de refer\xEAncia deve ter at\xE9 8 MB.");
+  if (bytes.length > 8 * 1024 * 1024) throw new Friendly("Cada imagem enviada deve ter at\xE9 8 MB: " + basename(file2));
   const form = new FormData();
   form.append("file", new Blob([bytes]), basename(file2));
   const response = await fetch(endpoint("uploads"), {
@@ -38626,11 +38664,11 @@ async function uploadReference(file2) {
 server.registerTool(
   "astroblox_create",
   {
-    description: 'Abrir um preset gratuito ou calcular o or\xE7amento de VFX, modelo 3D (refer\xEAncia 2D + GLB texturizado), interface (GUI), anima\xE7\xE3o R15, efeitos sonoros (sfx) ou m\xFAsica (music). Sempre que puder, escreva o plano com astroblox_plan_guide e envie em plan. Mostre ao usu\xE1rio a message ("Vai gastar at\xE9 X cr\xE9ditos") e o breakdown, pergunte se pode gerar e s\xF3 chame astroblox_confirm depois de um sim. Nunca cite nomes de modelos ou fornecedores de IA ao usu\xE1rio. Para interface (gui): analise o jogo antes (astroblox_plan_guide com kind gui traz os passos e o analisador Luau), escreva o plano vers\xE3o 2 e envie tamb\xE9m gameProfile.',
+    description: 'Abrir um preset gratuito ou calcular o or\xE7amento de VFX, modelo 3D (refer\xEAncia 2D + GLB texturizado), interface (GUI), anima\xE7\xE3o R15, efeitos sonoros (sfx), m\xFAsica (music) ou thumbnails (thumb: capas 16:9 e \xEDcone da p\xE1gina do jogo). Para thumb: antes capture 1-4 prints do jogo no Studio com o avatar posado e mande em screenshots, porque a arte nasce deles. Sempre que puder, escreva o plano com astroblox_plan_guide e envie em plan. Mostre ao usu\xE1rio a message ("Vai gastar at\xE9 X cr\xE9ditos") e o breakdown, pergunte se pode gerar e s\xF3 chame astroblox_confirm depois de um sim. Nunca cite nomes de modelos ou fornecedores de IA ao usu\xE1rio. Para interface (gui): analise o jogo antes (astroblox_plan_guide com kind gui traz os passos e o analisador Luau), escreva o plano vers\xE3o 2 e envie tamb\xE9m gameProfile.',
     inputSchema: {
       request: external_exports.string().min(3).max(2e3),
-      kind: external_exports.enum(["vfx", "model", "gui", "anim", "sfx", "music", "3d", "model3d"]).default("vfx").describe(
-        "model: GLB texturizado; anim: anima\xE7\xE3o R15; sfx: efeitos sonoros (um .mp3 por som); music: m\xFAsicas de fundo (2 vers\xF5es cada); 3d/model3d: kit para montar no Blender"
+      kind: external_exports.enum(["vfx", "model", "gui", "anim", "sfx", "music", "thumb", "3d", "model3d"]).default("vfx").describe(
+        "model: GLB texturizado; anim: anima\xE7\xE3o R15; sfx: efeitos sonoros (um .mp3 por som); music: m\xFAsicas de fundo (2 vers\xF5es cada); thumb: capas 16:9 (1920x1080) e \xEDcone (512x512) da p\xE1gina do jogo; 3d/model3d: kit para montar no Blender"
       ),
       plan: external_exports.record(external_exports.string(), external_exports.unknown()).optional().describe("Plano escrito por voc\xEA seguindo astroblox_plan_guide (deixa o roteiro de IA gr\xE1tis)"),
       quality: external_exports.enum(["game", "hd"]).optional().describe("model: game = leve para jogo (low poly, o padr\xE3o; mais r\xE1pido e barato), hd = alta defini\xE7\xE3o (objetos pesados ou com muito detalhe, mais caro)"),
@@ -38643,6 +38681,11 @@ server.registerTool(
       count: external_exports.number().int().min(1).max(12).optional().describe("sfx: no m\xE1ximo quantos sons (1-12, padr\xE3o 4); music: no m\xE1ximo quantas m\xFAsicas (1-4, padr\xE3o 1). Sem plan, a IA faz s\xF3 os que o pedido precisa."),
       seconds: external_exports.number().int().min(10).max(360).optional().describe("music: dura\xE7\xE3o de cada m\xFAsica em segundos (10-360)"),
       instrumental: external_exports.boolean().optional().describe("music: true = sem voz (padr\xE3o), false = com voz e letra"),
+      format: external_exports.enum(["thumb", "icon", "both"]).optional().describe("thumb: thumb = capas 16:9 (padr\xE3o), icon = \xEDcone quadrado, both = capas e \xEDcone"),
+      variations: external_exports.number().int().min(1).max(3).optional().describe("thumb: vers\xF5es de cada formato (1-3, padr\xE3o 2). O Roblox testa de 2 a 5 capas ativas e mostra mais a vencedora."),
+      thumbStyle: external_exports.enum(["render", "ingame", "cartoon", "anime", "horror", "minimal"]).optional().describe("thumb: estilo da arte (render 3D, ingame = o pr\xF3prio jogo melhorado, cartoon, anime, horror, minimal). Sem ele, a dire\xE7\xE3o de arte escolhe pelo jogo."),
+      title: external_exports.string().max(40).optional().describe("thumb: t\xEDtulo escrito nas capas com fonte de verdade (a IA nunca desenha texto). Vazio = sem t\xEDtulo."),
+      screenshots: external_exports.array(external_exports.string()).max(4).optional().describe("thumb: caminhos locais de 1-4 prints PNG/JPG do jogo (cen\xE1rio, avatar posado, personagens). Viram a refer\xEAncia visual da arte."),
       gameStyle: external_exports.enum(["cartoon", "anime", "horror", "fantasy", "scifi", "modern", "retro", "sport"]).optional().describe("GUI: genre of the game; it decides the fonts"),
       audience: external_exports.enum(["kids", "teen", "adult"]).optional().describe("GUI: who plays the game"),
       kit: GuiKitId.optional().describe("GUI: visual kit (simulator, casual, rustic, dark, neon, anime, horror, clean, studs)"),
@@ -38661,7 +38704,7 @@ server.registerTool(
       images: external_exports.number().int().min(0).max(200).optional().describe("3d: images of the kit (1-4). gui without a plan: most images the AstroBlox planner may generate (default 8)")
     }
   },
-  tool(async ({ request, kind, plan, quality, referenceImage, reviewReference, duration: duration3, loop, count, seconds, instrumental, gameStyle, audience, kit, gameProfile, preset, auraMode, gameContext, targetStyle, meshes, images }) => {
+  tool(async ({ request, kind, plan, quality, referenceImage, reviewReference, duration: duration3, loop, count, seconds, instrumental, format, variations, thumbStyle, title, screenshots, gameStyle, audience, kit, gameProfile, preset, auraMode, gameContext, targetStyle, meshes, images }) => {
     if (kind === "vfx" && !plan && (preset || auraMode === "preset" || auraMode !== "generate" && /\bauras?\b/i.test(request))) {
       const entries = await list();
       if (!entries.length && !preset)
@@ -38701,6 +38744,14 @@ server.registerTool(
       count: Math.min(count ?? 1, 4),
       ...seconds && { seconds },
       ...instrumental !== void 0 && { instrumental }
+    } : order === "thumb" ? {
+      format: format ?? "thumb",
+      variations: variations ?? 2,
+      ...thumbStyle && { style: thumbStyle },
+      ...title !== void 0 && { title },
+      ...screenshots?.length && {
+        uploads: await Promise.all(screenshots.slice(0, 4).map((f) => uploadReference(f)))
+      }
     } : order === "3d" ? { meshes, images: images ?? 2 } : {};
     const q = await api("quotes", { kind: order, prompt, options, ...plan && { plan } });
     const a = await api("account");
@@ -38721,6 +38772,7 @@ server.registerTool(
         units.gui && { item: "Montagem da interface (kit, componentes, anima\xE7\xF5es e efeitos)", units: units.gui, credits: units.gui * unitPrice.gui },
         units.sfx && { item: "Efeitos sonoros (at\xE9)", units: units.sfx, credits: units.sfx * unitPrice.sfx },
         units.music && { item: "M\xFAsicas, 2 vers\xF5es cada (at\xE9)", units: units.music, credits: units.music * unitPrice.music },
+        units.thumb && { item: "Capas e \xEDcones pintados (at\xE9)", units: units.thumb, credits: units.thumb * unitPrice.thumb },
         q.breakdown?.discount && { item: "Desconto por volume de imagens", credits: -q.breakdown.discount },
         order === "gui" && { item: "\xCDcones da biblioteca AstroBlox", credits: 0, note: "gr\xE1tis" }
       ].filter(Boolean),
