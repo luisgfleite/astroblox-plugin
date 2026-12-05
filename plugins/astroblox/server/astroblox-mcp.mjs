@@ -38222,6 +38222,590 @@ var ThumbnailBrief = external_exports.object({
   path: ["shots"]
 });
 
+// packages/shared/src/fx-catalog.ts
+var FxKind = external_exports.enum(["aura", "vfx", "particle"]);
+var FxPreset = external_exports.object({
+  id: external_exports.string().regex(/^[a-z0-9-]+$/),
+  name: external_exports.string(),
+  shortName: external_exports.string(),
+  pack: external_exports.string(),
+  source: external_exports.string(),
+  rig: external_exports.string(),
+  counts: external_exports.record(external_exports.string(), external_exports.number()),
+  assetCount: external_exports.number(),
+  kind: FxKind.default("aura"),
+  /** burst: plays once and cleans up (hits, explosions). loop: stays on until stopped (auras, ambient). */
+  mode: external_exports.enum(["burst", "loop"]).optional(),
+  /** Seconds until a burst has fully faded. */
+  duration: external_exports.number().optional(),
+  /** Dominant colours, strongest first. */
+  colors: external_exports.array(external_exports.string()).optional(),
+  hues: external_exports.array(external_exports.string()).optional(),
+  tags: external_exports.array(external_exports.string()).optional(),
+  /** Bounding box of the effect's parts, in studs. */
+  size: external_exports.array(external_exports.number()).optional(),
+  /** Rough radius the particles travel, in studs. */
+  reach: external_exports.number().optional(),
+  /** Auras: rig = body-part mounts (R6/R15), root = one part welded to the HumanoidRootPart, head = on the head. */
+  mount: external_exports.enum(["rig", "root", "head"]).optional(),
+  description: external_exports.string().optional()
+});
+var FX_CONCEPTS = {
+  fire: ["fire", "fires", "flame", "flames", "flamming", "inferno", "infernal", "ignis", "molten", "blaze", "burn", "burning", "ember", "embers", "lava", "magma", "sunflare", "solar", "hell", "hellish", "hellzone", "cinder", "heat", "fogo", "chama", "chamas", "incendio", "queimar", "brasa", "lava", "flamejante", "infernal"],
+  ice: ["ice", "frost", "frozen", "glacier", "glacial", "cryo", "cryogen", "blizzard", "snow", "avalanche", "frostmaw", "frostmaxxer", "cold", "gelo", "congelado", "congelar", "neve", "gelado", "glacial", "frio"],
+  lightning: ["lightning", "lighting", "volt", "electric", "electro", "electrical", "electricslam", "thunder", "raijin", "rajin", "static", "shock", "overcharge", "zap", "storm", "raio", "raios", "relampago", "eletrico", "eletrica", "eletricidade", "trovao", "choque"],
+  water: ["water", "aqua", "aquatic", "wave", "splash", "waterfall", "ocean", "sea", "bubble", "bubbles", "tide", "agua", "onda", "aquatico", "mar", "bolha", "cachoeira", "respingo"],
+  wind: ["wind", "breeze", "tornado", "gust", "air", "cyclone", "whirlwind", "miniwind", "vento", "brisa", "furacao", "ciclone", "ar", "rajada"],
+  dark: ["dark", "darkness", "abyss", "void", "voidbane", "shadow", "shade", "evil", "obsidian", "demon", "demonic", "death", "ruin", "bane", "corruption", "necromancer", "midnight", "eclipse", "nightmare", "trevas", "sombra", "sombrio", "sombria", "escuro", "escuridao", "maligno", "demonio", "demoniaco", "vazio", "morte", "corrupcao"],
+  holy: ["holy", "heaven", "heavenly", "angel", "angelic", "celestial", "radiant", "radiance", "divine", "royal", "glimmer", "glare", "astra", "aether", "aetherium", "zenith", "herald", "light", "sagrado", "luz", "celestial", "anjo", "angelical", "divino", "divina", "ceu", "paraiso", "brilho", "luminoso"],
+  poison: ["poison", "toxic", "toxicmaxxer", "acid", "venom", "plague", "uranium", "radioactive", "veneno", "venenoso", "toxico", "acido", "radioativo", "praga"],
+  blood: ["blood", "bloodrot", "crimson", "bleed", "sangue", "sangrento", "carmesim"],
+  earth: ["earth", "rock", "rocks", "stone", "crack", "ground", "floor", "dust", "dusty", "sand", "desert", "dune", "dunepilled", "slam", "boulder", "debris", "meteor", "terra", "pedra", "rocha", "chao", "solo", "poeira", "areia", "deserto", "meteoro", "rachadura", "tremor"],
+  nature: ["nature", "leaf", "leaves", "jungle", "grass", "flower", "petal", "bee", "natureza", "folha", "folhas", "selva", "grama", "flor", "petala"],
+  cosmic: ["cosmic", "galactic", "galaxy", "space", "nebula", "star", "stars", "stardust", "wormhole", "blackhole", "universe", "universal", "orbital", "planet", "lunar", "moon", "sun", "cosmico", "galaxia", "espaco", "espacial", "estrela", "estrelas", "universo", "lua", "sol", "planeta", "buraco negro"],
+  crystal: ["crystal", "diamond", "ruby", "gem", "gems", "emerald", "shard", "shards", "cristal", "diamante", "rubi", "gema", "joia", "esmeralda", "estilhaco"],
+  magic: ["magic", "arcane", "mystic", "mythic", "spell", "rune", "psychic", "enchanted", "magia", "magico", "arcano", "mistico", "feitico", "runa", "psiquico"],
+  slash: ["slash", "slashes", "multislash", "cut", "sword", "blade", "cleaver", "swing", "dismantle", "corte", "cortar", "espada", "lamina", "talho", "espadada"],
+  impact: ["impact", "hit", "punch", "strike", "smash", "slam", "bash", "knock", "lastimpact", "soco", "impacto", "golpe", "batida", "acerto", "pancada", "murro"],
+  explosion: ["explosion", "explode", "blast", "boom", "burst", "detonation", "nuke", "kaboom", "explosao", "explodir", "estouro", "detonacao", "bomba"],
+  beam: ["beam", "beams", "beamy", "laser", "ray", "rays", "kamehameha", "feixe", "raio laser", "rajada"],
+  projectile: ["projectile", "arrow", "ball", "shoot", "shot", "bullet", "orb", "fireball", "missile", "projetil", "flecha", "bola", "tiro", "disparo", "bala", "orbe", "missil"],
+  shield: ["shield", "forcefield", "barrier", "bubble", "deflection", "block", "escudo", "barreira", "campo de forca", "bloqueio", "defesa"],
+  charge: ["charge", "charging", "power", "powerup", "overdrive", "awaken", "carregar", "carga", "poder", "despertar", "transformacao"],
+  portal: ["portal", "rift", "teleport", "warp", "gate", "fenda", "teletransporte", "dimensao"],
+  aura: ["aura", "auras", "ki", "saiyan", "saiyajin", "haki"],
+  smoke: ["smoke", "fog", "mist", "vapor", "steam", "haze", "cloud", "fumaca", "nevoa", "neblina", "vapor", "nuvem"],
+  heal: ["heal", "healing", "potion", "regen", "cura", "curar", "pocao", "regeneracao"],
+  speed: ["speed", "dash", "lunge", "sprint", "fast", "velocidade", "corrida", "investida", "rapido"],
+  eyes: ["eyes", "eye", "glowing eyes", "olhos", "olho"],
+  rarity: ["rarity", "common", "uncommon", "rare", "epic", "legendary", "mythic", "raridade", "comum", "raro", "epico", "lendario", "mitico"]
+};
+var FX_COLORS = {
+  red: ["red", "vermelho", "vermelha", "escarlate", "crimson", "carmesim"],
+  orange: ["orange", "laranja", "alaranjado"],
+  yellow: ["yellow", "gold", "golden", "amarelo", "amarela", "dourado", "dourada", "ouro"],
+  green: ["green", "verde", "lime", "esmeralda"],
+  cyan: ["cyan", "ciano", "turquesa", "teal", "aqua", "azul claro"],
+  blue: ["blue", "azul", "anil"],
+  purple: ["purple", "violet", "roxo", "roxa", "violeta", "lilas"],
+  pink: ["pink", "magenta", "rosa"],
+  white: ["white", "branco", "branca", "prata", "silver"],
+  black: ["black", "preto", "preta", "negro", "negra"],
+  gray: ["gray", "grey", "cinza"]
+};
+function normalizeText(s) {
+  return s.replace(/([a-z])([A-Z])/g, "$1 $2").normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+var wordIndex = (() => {
+  const map2 = /* @__PURE__ */ new Map();
+  for (const [concept, words] of Object.entries(FX_CONCEPTS)) {
+    for (const w of words) {
+      const list2 = map2.get(w) ?? [];
+      if (!list2.includes(concept)) list2.push(concept);
+      map2.set(w, list2);
+    }
+  }
+  return map2;
+})();
+var colorIndex = (() => {
+  const map2 = /* @__PURE__ */ new Map();
+  for (const [hue, words] of Object.entries(FX_COLORS)) for (const w of words) map2.set(w, hue);
+  return map2;
+})();
+function readConcepts(text2) {
+  const words = normalizeText(text2).split(" ").filter(Boolean);
+  const concepts = /* @__PURE__ */ new Set();
+  const colors = /* @__PURE__ */ new Set();
+  const phrases = [...words, ...words.slice(1).map((w, i) => words[i] + " " + w)];
+  for (const w of phrases) {
+    for (const c of wordIndex.get(w) ?? []) concepts.add(c);
+    const hue = colorIndex.get(w);
+    if (hue) colors.add(hue);
+  }
+  return { concepts: [...concepts], colors: [...colors], words };
+}
+var num = (v, d = 0) => typeof v === "number" && Number.isFinite(v) ? v : d;
+function seqMax(v, fallback) {
+  if (!Array.isArray(v) || !v.length) return fallback;
+  return Math.max(...v.map((k) => num(k[1])));
+}
+function colorKeys(v) {
+  if (!Array.isArray(v)) return typeof v === "string" && v.startsWith("#") ? [v] : [];
+  return v.map((k) => k[1]).filter((c) => typeof c === "string" && c.startsWith("#"));
+}
+var range = (v) => Array.isArray(v) ? [num(v[0]), num(v[1], num(v[0]))] : [num(v), num(v)];
+function emitterTiming(node2) {
+  const a = node2.attributes ?? {};
+  const delay = num(a.EmitDelay, num(a.Delay));
+  const count = num(a.EmitCount);
+  const duration3 = num(a.EmitDuration, num(a.RateDuration));
+  const burst = "EmitCount" in a || "EmitDuration" in a || "EmitDelay" in a;
+  return { delay, count, duration: duration3, burst };
+}
+var BODY_PARTS = /* @__PURE__ */ new Set([
+  "Head",
+  "Torso",
+  "Left Arm",
+  "Right Arm",
+  "Left Leg",
+  "Right Leg",
+  "HumanoidRootPart",
+  "UpperTorso",
+  "LowerTorso",
+  "LeftUpperArm",
+  "LeftLowerArm",
+  "LeftHand",
+  "RightUpperArm",
+  "RightLowerArm",
+  "RightHand",
+  "LeftUpperLeg",
+  "LeftLowerLeg",
+  "LeftFoot",
+  "RightUpperLeg",
+  "RightLowerLeg",
+  "RightFoot"
+]);
+function holderPaths(record2) {
+  const meshed = new Set(record2.nodes.filter((n) => /Mesh$/.test(n.class) && n.class !== "MeshPart").map((n) => n.parent));
+  return new Set(
+    record2.nodes.filter(
+      (n) => n.class === "Part" && !meshed.has(n.path) && String(n.properties?.Shape ?? "Block") === "Block" && ["Plastic", "SmoothPlastic"].includes(String(n.properties?.Material ?? "Plastic"))
+    ).map((n) => n.path)
+  );
+}
+function searchFx(presets, query = "", opts = {}) {
+  const kinds = opts.kind ? Array.isArray(opts.kind) ? opts.kind : [opts.kind] : null;
+  const pool = kinds ? presets.filter((p) => kinds.includes(p.kind)) : presets;
+  const q = readConcepts(query);
+  if (!q.words.length) return pool.slice(0, opts.limit ?? pool.length);
+  const scored = pool.map((p) => {
+    const name = normalizeText(`${p.shortName} ${p.name}`);
+    const nameWords = new Set(name.split(" "));
+    const tags = new Set(p.tags ?? []);
+    let score = 0;
+    for (const c of q.concepts) if (tags.has(c)) score += 4;
+    for (const w of q.words) {
+      if (w.length > 2 && nameWords.has(w)) score += 5;
+      else if (w.length > 3 && name.includes(w)) score += 2;
+    }
+    if (normalizeText(p.id).includes(normalizeText(query))) score += 8;
+    const hues = p.hues ?? [];
+    for (const c of q.colors) {
+      const i = hues.indexOf(c);
+      if (i === 0) score += 3;
+      else if (i > 0) score += 1.5;
+    }
+    const layers = (p.counts.ParticleEmitter ?? 0) + (p.counts.Beam ?? 0);
+    score += Math.min(layers, 40) / 40;
+    return { p, score };
+  });
+  const relevant = scored.filter((s) => s.score >= 2);
+  return (relevant.length ? relevant : []).sort((a, b) => b.score - a.score).slice(0, opts.limit ?? 50).map((s) => s.p);
+}
+function summarizeLayers(record2, limit = 120) {
+  const layers = [];
+  const holders = holderPaths(record2);
+  const rig = record2.rig === "R6" || record2.rig === "R15";
+  let total = 0;
+  for (const node2 of record2.nodes) {
+    if (holders.has(node2.path) || rig && node2.parent === "." && BODY_PARTS.has(node2.name)) continue;
+    const p = node2.properties ?? {};
+    if (node2.class === "ParticleEmitter") {
+      total++;
+      if (layers.length >= limit) continue;
+      const t = emitterTiming(node2);
+      const sizes = Array.isArray(p.Size) ? p.Size.map((k) => num(k[1])) : [1];
+      layers.push({
+        path: node2.path,
+        class: "ParticleEmitter",
+        texture: typeof p.Texture === "string" ? p.Texture : void 0,
+        colors: [...new Set(colorKeys(p.Color))].slice(0, 4),
+        size: [Math.round(Math.min(...sizes) * 100) / 100, Math.round(seqMax(p.Size, 1) * 100) / 100],
+        lifetime: range(p.Lifetime),
+        emit: t.burst ? `after ${t.delay}s ${t.duration > 0 ? `on for ${t.duration}s at rate ${num(p.Rate)}` : `emit ${t.count}`}` : `rate ${num(p.Rate)}`
+      });
+    } else if (node2.class === "Beam" || node2.class === "Trail") {
+      total++;
+      if (layers.length >= limit) continue;
+      layers.push({
+        path: node2.path,
+        class: node2.class,
+        texture: typeof p.Texture === "string" ? p.Texture : void 0,
+        colors: [...new Set(colorKeys(p.Color))].slice(0, 4),
+        width: node2.class === "Beam" ? [num(p.Width0), num(p.Width1)] : void 0
+      });
+    } else if (/Light$/.test(node2.class) || node2.class === "MeshPart" || node2.class === "Part" && num(p.Transparency, 1) < 0.95) {
+      total++;
+      if (layers.length >= limit) continue;
+      layers.push({ path: node2.path, class: node2.class, colors: typeof p.Color === "string" ? [p.Color] : void 0 });
+    }
+  }
+  return { total, layers };
+}
+
+// packages/shared/src/fx-textures.ts
+var FX_TEXTURES = [
+  { "id": "tex-pentagon", "name": "pentagon", "asset": "rbxassetid://8099267640", "uses": 0 },
+  { "id": "tex-smoke-flipbook", "name": "smoke flipbook", "asset": "rbxassetid://11446801985", "uses": 2, "flipbook": "Grid4x4" },
+  { "id": "tex-octagon", "name": "octagon", "asset": "rbxassetid://8095997435", "uses": 0 },
+  { "id": "tex-spinny", "name": "spinny", "asset": "rbxassetid://1084969997", "uses": 0 },
+  { "id": "tex-smoke-fog", "name": "smoke fog", "asset": "rbxassetid://5872447086", "uses": 0 },
+  { "id": "tex-smoke-flipbook-2", "name": "smoke flipbook 2", "asset": "rbxassetid://10034873151", "uses": 8, "flipbook": "Grid4x4" },
+  { "id": "tex-lightning-bolt", "name": "lightning bolt", "asset": "rbxassetid://10713705343", "uses": 0 },
+  { "id": "tex-lightning-flipbook", "name": "lightning flipbook", "asset": "rbxassetid://11515478646", "uses": 1, "flipbook": "Grid4x4" },
+  { "id": "tex-light-ray", "name": "light ray", "asset": "rbxassetid://1053548563", "uses": 17 },
+  { "id": "tex-fire-flipbook", "name": "fire flipbook", "asset": "rbxassetid://11509655546", "uses": 0, "flipbook": "Grid4x4" },
+  { "id": "tex-offcenter-circle", "name": "offcenter circle", "asset": "rbxassetid://9918912100", "uses": 0 },
+  { "id": "tex-flare", "name": "flare", "asset": "rbxassetid://14684195806", "uses": 0 },
+  { "id": "tex-circle", "name": "circle", "asset": "rbxassetid://10847253852", "uses": 0 },
+  { "id": "tex-lightning-explosion-flipbook", "name": "lightning explosion flipbook", "asset": "rbxassetid://12390096354", "uses": 0, "flipbook": "Grid4x4" },
+  { "id": "tex-lightning-ring", "name": "lightning ring", "asset": "rbxassetid://7150933366", "uses": 4 },
+  { "id": "tex-light-rays", "name": "light rays", "asset": "rbxassetid://1084975295", "uses": 8 },
+  { "id": "tex-light-ring", "name": "light ring", "asset": "rbxassetid://8271495905", "uses": 0 },
+  { "id": "tex-fire-flipbook-2", "name": "fire flipbook 2", "asset": "rbxassetid://11534281007", "uses": 0, "flipbook": "Grid4x4" },
+  { "id": "tex-fire-flipbook-3", "name": "fire flipbook 3", "asset": "rbxassetid://12996605668", "uses": 0, "flipbook": "Grid4x4" },
+  { "id": "tex-star", "name": "star", "asset": "rbxassetid://1084970835", "uses": 17 },
+  { "id": "tex-crescent", "name": "crescent", "asset": "rbxassetid://8096189152", "uses": 0 },
+  { "id": "tex-crescent-2", "name": "crescent 2", "asset": "rbxassetid://8084911316", "uses": 0 },
+  { "id": "tex-lightning-ring-2", "name": "lightning ring 2", "asset": "rbxassetid://7150932717", "uses": 0 },
+  { "id": "tex-lightning-ring-3", "name": "lightning ring 3", "asset": "rbxassetid://6900421398", "uses": 0 },
+  { "id": "tex-glow", "name": "glow", "asset": "rbxassetid://4509687978", "uses": 0 },
+  { "id": "tex-glow-2", "name": "glow 2", "asset": "rbxassetid://6673021984", "uses": 4 },
+  { "id": "tex-burst", "name": "burst", "asset": "rbxassetid://6490035152", "uses": 0 },
+  { "id": "tex-swirl", "name": "swirl", "asset": "rbxassetid://8133845150", "uses": 0 },
+  { "id": "tex-spinning-ring", "name": "spinning ring", "asset": "rbxassetid://917189380", "uses": 0 },
+  { "id": "tex-vortex", "name": "vortex", "asset": "rbxassetid://6700005265", "uses": 0 },
+  { "id": "tex-tiny-light-ray", "name": "tiny light ray", "asset": "rbxassetid://7886908733", "uses": 0 },
+  { "id": "tex-burst-2", "name": "burst 2", "asset": "rbxassetid://9573351641", "uses": 1 },
+  { "id": "tex-soft-shape", "name": "soft shape", "asset": "rbxassetid://346519018", "uses": 0 },
+  { "id": "tex-spec", "name": "spec", "asset": "rbxassetid://16878181512", "uses": 93, "on": "ParticleEmitter" },
+  { "id": "tex-slash", "name": "slash", "asset": "rbxassetid://13805841956", "uses": 52, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-floor", "name": "floor", "asset": "rbxassetid://15253620649", "uses": 50, "on": "ParticleEmitter" },
+  { "id": "tex-wind", "name": "wind", "asset": "rbxassetid://15719996249", "uses": 48, "on": "Beam" },
+  { "id": "tex-key-framer", "name": "key framer", "asset": "rbxassetid://867619398", "uses": 46, "on": "ParticleEmitter" },
+  { "id": "tex-wave", "name": "wave", "asset": "rbxassetid://9556807995", "uses": 45, "on": "ParticleEmitter" },
+  { "id": "tex-smoke", "name": "smoke", "asset": "rbxassetid://12026515010", "uses": 44, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-flames", "name": "flames", "asset": "rbxassetid://11499447365", "uses": 44, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-fog", "name": "fog", "asset": "rbxassetid://14394427356", "uses": 42, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-less-chromatic-line", "name": "less chromatic line", "asset": "rbxassetid://106048361727685", "uses": 41, "on": "Beam/ParticleEmitter" },
+  { "id": "tex-beamwater-ripples", "name": "beamwater ripples", "asset": "rbxassetid://18824145778", "uses": 40, "on": "Beam" },
+  { "id": "tex-fog-2", "name": "fog", "asset": "rbxassetid://16177865281", "uses": 40, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-glow-3", "name": "glow", "asset": "rbxassetid://1075864321", "uses": 39, "on": "ParticleEmitter" },
+  { "id": "tex-vfx", "name": "vfx", "asset": "rbxassetid://128758882110383", "uses": 39, "on": "ParticleEmitter" },
+  { "id": "tex-vfx-2", "name": "vfx", "asset": "rbxassetid://16009567511", "uses": 39, "on": "ParticleEmitter" },
+  { "id": "tex-vfx-3", "name": "vfx", "asset": "rbxassetid://16034329589", "uses": 39, "on": "ParticleEmitter" },
+  { "id": "tex-blast", "name": "blast", "asset": "rbxassetid://9132707475", "uses": 38, "on": "ParticleEmitter" },
+  { "id": "tex-backgroundblackfire", "name": "backgroundblackfire", "asset": "rbxassetid://13136714025", "uses": 37, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-wavereal", "name": "wavereal", "asset": "rbxassetid://13584871267", "uses": 37, "on": "ParticleEmitter" },
+  { "id": "tex-glow-4", "name": "glow", "asset": "rbxassetid://13305806509", "uses": 36, "on": "ParticleEmitter" },
+  { "id": "tex-dust", "name": "dust", "asset": "rbxassetid://1084976679", "uses": 35, "on": "ParticleEmitter/Beam" },
+  { "id": "tex-detail", "name": "detail", "asset": "rbxassetid://13795988483", "uses": 35, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-flash", "name": "flash", "asset": "rbxassetid://11995386251", "uses": 34, "on": "ParticleEmitter" },
+  { "id": "tex-smoke-2", "name": "smoke", "asset": "rbxassetid://122983728538539", "uses": 32, "flipbook": "Grid8x8", "on": "ParticleEmitter" },
+  { "id": "tex-smoke-3", "name": "smoke", "asset": "rbxassetid://110761450786278", "uses": 32, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-botto", "name": "botto", "asset": "rbxassetid://14902582833", "uses": 32, "on": "Beam" },
+  { "id": "tex-wave-2", "name": "wave", "asset": "rbxassetid://11754785914", "uses": 32, "on": "Beam" },
+  { "id": "tex-zaps", "name": "zaps", "asset": "rbxassetid://11492870634", "uses": 31, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-particle", "name": "particle_", "asset": "rbxassetid://11026658044", "uses": 31, "on": "ParticleEmitter" },
+  { "id": "tex-flame", "name": "flame", "asset": "rbxassetid://11172202928", "uses": 28, "on": "ParticleEmitter" },
+  { "id": "tex-glint", "name": "glint", "asset": "rbxassetid://14960943986", "uses": 28, "on": "ParticleEmitter" },
+  { "id": "tex-aura", "name": "aura", "asset": "rbxassetid://11381556016", "uses": 27, "flipbook": "Grid8x8", "on": "ParticleEmitter" },
+  { "id": "tex-mt", "name": "mt", "asset": "rbxassetid://13378758969", "uses": 26, "on": "Beam/Trail" },
+  { "id": "tex-blackfireshards", "name": "blackfireshards", "asset": "rbxassetid://15687178002", "uses": 26, "on": "ParticleEmitter" },
+  { "id": "tex-brother", "name": "brother", "asset": "rbxassetid://15081702105", "uses": 25, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-smoke-4", "name": "smoke", "asset": "rbxassetid://7451746284", "uses": 24, "on": "ParticleEmitter" },
+  { "id": "tex-fire", "name": "fire", "asset": "rbxassetid://16694126717", "uses": 24, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-glowww", "name": "glowww", "asset": "rbxassetid://8451174579", "uses": 23, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-shards", "name": "shards", "asset": "rbxassetid://10439119562", "uses": 23, "on": "ParticleEmitter" },
+  { "id": "tex-glow-5", "name": "glow", "asset": "rbxassetid://8944348380", "uses": 22, "on": "ParticleEmitter" },
+  { "id": "tex-center", "name": "center", "asset": "rbxassetid://196969716", "uses": 21, "on": "ParticleEmitter" },
+  { "id": "tex-images", "name": "images/", "asset": "rbxassetid://117386196464548", "uses": 21, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-determination", "name": "determination", "asset": "rbxassetid://7216855364", "uses": 21, "on": "ParticleEmitter" },
+  { "id": "tex-changee", "name": "changee", "asset": "rbxassetid://18245427242", "uses": 21, "on": "ParticleEmitter" },
+  { "id": "tex-changee-2", "name": "changee", "asset": "rbxassetid://18230566272", "uses": 21, "on": "ParticleEmitter" },
+  { "id": "tex-changee-3", "name": "changee", "asset": "rbxassetid://18244922874", "uses": 21, "on": "ParticleEmitter" },
+  { "id": "tex-changee-4", "name": "changee", "asset": "rbxassetid://18244649253", "uses": 21, "on": "ParticleEmitter" },
+  { "id": "tex-beamwater-greyscaled", "name": "beamwater greyscaled", "asset": "rbxassetid://1246346065", "uses": 20, "on": "Beam" },
+  { "id": "tex-inverted-energy-beam", "name": "inverted energy beam", "asset": "rbxassetid://113721094979137", "uses": 20, "on": "Beam" },
+  { "id": "tex-beamwavey-fog", "name": "beamwavey fog", "asset": "rbxassetid://12251461261", "uses": 20, "on": "Beam" },
+  { "id": "tex-images-2", "name": "images/", "asset": "rbxassetid://113592584831936", "uses": 20, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-black", "name": "black", "asset": "rbxassetid://11381560992", "uses": 20, "flipbook": "Grid8x8", "on": "ParticleEmitter" },
+  { "id": "tex-flare-2", "name": "flare", "asset": "rbxassetid://10598374841", "uses": 20, "on": "ParticleEmitter" },
+  { "id": "tex-smoke-5", "name": "smoke", "asset": "rbxassetid://11799607237", "uses": 20, "flipbook": "Grid8x8", "on": "ParticleEmitter" },
+  { "id": "tex-void", "name": "void", "asset": "rbxassetid://7216854921", "uses": 19, "on": "ParticleEmitter" },
+  { "id": "tex-aura-2", "name": "aura", "asset": "rbxassetid://6764385668", "uses": 19, "on": "ParticleEmitter" },
+  { "id": "tex-smoke-6", "name": "smoke", "asset": "rbxassetid://1084987899", "uses": 19, "on": "ParticleEmitter" },
+  { "id": "tex-outer", "name": "outer", "asset": "rbxassetid://14002381549", "uses": 19, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-black-2", "name": "black", "asset": "rbxassetid://8187308066", "uses": 18, "flipbook": "Grid8x8", "on": "ParticleEmitter" },
+  { "id": "tex-flame-2", "name": "flame", "asset": "rbxassetid://13712007292", "uses": 18, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-outline", "name": "outline", "asset": "rbxassetid://10558510611", "uses": 18, "on": "ParticleEmitter" },
+  { "id": "tex-smokecirc", "name": "smokecirc", "asset": "rbxassetid://476778304", "uses": 18, "on": "ParticleEmitter" },
+  { "id": "tex-images-3", "name": "images/", "asset": "rbxassetid://16708557658", "uses": 17, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-secondary", "name": "secondary", "asset": "rbxassetid://11989899750", "uses": 17, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-meh", "name": "meh", "asset": "rbxassetid://6045867277", "uses": 17, "on": "Beam" },
+  { "id": "tex-galaxy", "name": "galaxy", "asset": "rbxassetid://10716752960", "uses": 17, "on": "Beam/ParticleEmitter" },
+  { "id": "tex-wind-2", "name": "wind", "asset": "rbxassetid://12685367098", "uses": 17, "on": "ParticleEmitter" },
+  { "id": "tex-floor-2", "name": "floor", "asset": "rbxassetid://12329257954", "uses": 17, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-lightningup", "name": "lightningup", "asset": "rbxassetid://13406902074", "uses": 17, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-roughaura", "name": "roughaura", "asset": "rbxassetid://13751934467", "uses": 17, "on": "ParticleEmitter" },
+  { "id": "tex-spec-2", "name": "spec", "asset": "rbxassetid://16879789169", "uses": 17, "on": "ParticleEmitter" },
+  { "id": "tex-wano", "name": "wano", "asset": "rbxassetid://7216849215", "uses": 16, "on": "ParticleEmitter" },
+  { "id": "tex-dust-2", "name": "dust", "asset": "rbxassetid://1084996976", "uses": 16, "on": "ParticleEmitter" },
+  { "id": "tex-pulse", "name": "pulse", "asset": "rbxassetid://10357918337", "uses": 16, "on": "ParticleEmitter" },
+  { "id": "tex-flame-3", "name": "flame", "asset": "rbxassetid://6706234595", "uses": 16, "on": "ParticleEmitter" },
+  { "id": "tex-particle-2", "name": "particle_", "asset": "rbxassetid://11133601425", "uses": 16, "on": "ParticleEmitter" },
+  { "id": "tex-dot", "name": "dot", "asset": "rbxassetid://10477188774", "uses": 16, "on": "ParticleEmitter" },
+  { "id": "tex-halfring", "name": "halfring", "asset": "rbxassetid://10316078099", "uses": 16, "on": "ParticleEmitter" },
+  { "id": "tex-test", "name": "test", "asset": "rbxassetid://13105633098", "uses": 16, "on": "Beam" },
+  { "id": "tex-wind-3", "name": "wind", "asset": "rbxassetid://14378134234", "uses": 16, "on": "Beam" },
+  { "id": "tex-water", "name": "water", "asset": "rbxassetid://14261754295", "uses": 15, "flipbook": "Grid8x8", "on": "ParticleEmitter" },
+  { "id": "tex-sphere-thingy", "name": "sphere thingy", "asset": "rbxassetid://11975015979", "uses": 15, "on": "ParticleEmitter" },
+  { "id": "tex-aaa", "name": "aaa", "asset": "rbxassetid://13405951462", "uses": 15, "on": "ParticleEmitter" },
+  { "id": "tex-aura-3", "name": "aura", "asset": "rbxassetid://14200879082", "uses": 14, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-images-12656840930-blur-1", "name": "images/12656840930_blur (1)", "asset": "rbxassetid://101845528452864", "uses": 14, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-fire-2", "name": "fire", "asset": "rbxassetid://11381558781", "uses": 14, "flipbook": "Grid8x8", "on": "ParticleEmitter" },
+  { "id": "tex-orb", "name": "orb", "asset": "rbxassetid://1084982817", "uses": 14, "on": "ParticleEmitter" },
+  { "id": "tex-specs", "name": "specs", "asset": "rbxassetid://8030760338", "uses": 14, "on": "ParticleEmitter" },
+  { "id": "tex-changee-5", "name": "changee", "asset": "rbxassetid://18244509255", "uses": 14, "on": "ParticleEmitter" },
+  { "id": "tex-changee-6", "name": "changee", "asset": "rbxassetid://18244545732", "uses": 14, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-changee-7", "name": "changee", "asset": "rbxassetid://18221168996", "uses": 14, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-changee-8", "name": "changee", "asset": "rbxassetid://18245342832", "uses": 14, "on": "ParticleEmitter" },
+  { "id": "tex-changee-9", "name": "changee", "asset": "rbxassetid://18207989812", "uses": 14, "on": "ParticleEmitter" },
+  { "id": "tex-particle-3", "name": "particle_", "asset": "rbxassetid://11505137329", "uses": 14, "on": "ParticleEmitter" },
+  { "id": "tex-particle-4", "name": "particle_", "asset": "rbxassetid://11770745041", "uses": 14, "on": "ParticleEmitter" },
+  { "id": "tex-blackroughshards", "name": "blackroughshards", "asset": "rbxassetid://16428436572", "uses": 14, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-smoke-7", "name": "smoke", "asset": "rbxassetid://7216855030", "uses": 13, "on": "ParticleEmitter" },
+  { "id": "tex-flash-e-ffect", "name": "flash e ffect", "asset": "rbxassetid://11151868349", "uses": 13, "on": "ParticleEmitter" },
+  { "id": "tex-substance", "name": "substance", "asset": "rbxassetid://7216851093", "uses": 13, "on": "ParticleEmitter" },
+  { "id": "tex-big-spike", "name": "big spike", "asset": "rbxassetid://7216980374", "uses": 13, "on": "ParticleEmitter" },
+  { "id": "tex-particle-5", "name": "particle_", "asset": "rbxassetid://11135443753", "uses": 13, "on": "ParticleEmitter" },
+  { "id": "tex-spec-3", "name": "spec", "asset": "rbxassetid://12159555294", "uses": 12, "on": "ParticleEmitter" },
+  { "id": "tex-softfire", "name": "softfire", "asset": "rbxassetid://12062501141", "uses": 12, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-images-4", "name": "images/", "asset": "rbxassetid://13189667061", "uses": 12, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-plasma", "name": "plasma", "asset": "rbxassetid://11381706270", "uses": 12, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-void-2", "name": "void", "asset": "rbxassetid://7673945261", "uses": 12, "on": "ParticleEmitter" },
+  { "id": "tex-sphere-thingy-2", "name": "sphere thingy", "asset": "rbxassetid://7216848401", "uses": 12, "on": "ParticleEmitter" },
+  { "id": "tex-determination-2", "name": "determination", "asset": "rbxassetid://243728104", "uses": 12, "on": "ParticleEmitter" },
+  { "id": "tex-small-spike", "name": "small spike", "asset": "rbxassetid://7216980052", "uses": 12, "on": "ParticleEmitter" },
+  { "id": "tex-small-spike-2", "name": "small spike", "asset": "rbxassetid://7216979305", "uses": 12, "on": "ParticleEmitter" },
+  { "id": "tex-aura-4", "name": "aura", "asset": "rbxassetid://10428805046", "uses": 12, "on": "ParticleEmitter" },
+  { "id": "tex-flame-4", "name": "flame", "asset": "rbxassetid://10545078665", "uses": 12, "on": "ParticleEmitter" },
+  { "id": "tex-flare-3", "name": "flare", "asset": "rbxassetid://15883763954", "uses": 12, "on": "ParticleEmitter" },
+  { "id": "tex-brother-2", "name": "brother", "asset": "rbxassetid://14864155491", "uses": 12, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-wave-3", "name": "wave", "asset": "rbxassetid://13931762875", "uses": 12, "on": "ParticleEmitter" },
+  { "id": "tex-wave-4", "name": "wave", "asset": "rbxassetid://13440561704", "uses": 12, "on": "ParticleEmitter" },
+  { "id": "tex-particle-6", "name": "particle_", "asset": "rbxassetid://11034659971", "uses": 12, "on": "ParticleEmitter" },
+  { "id": "tex-floor-3", "name": "floor", "asset": "rbxassetid://14968098582", "uses": 12, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-particle-7", "name": "particle_", "asset": "rbxassetid://13001442706", "uses": 12, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-specs-2", "name": "specs", "asset": "rbxassetid://8414194072", "uses": 12, "on": "ParticleEmitter" },
+  { "id": "tex-small", "name": "small", "asset": "rbxassetid://13712002093", "uses": 11, "on": "ParticleEmitter" },
+  { "id": "tex-energy", "name": "energy", "asset": "rbxassetid://7387058218", "uses": 11, "on": "ParticleEmitter" },
+  { "id": "tex-burst-flame", "name": "burst flame", "asset": "rbxassetid://7673945506", "uses": 11, "on": "ParticleEmitter/Beam" },
+  { "id": "tex-swirls", "name": "swirls", "asset": "rbxassetid://10357952493", "uses": 11, "on": "ParticleEmitter" },
+  { "id": "tex-aura-5", "name": "aura", "asset": "rbxassetid://2360242557", "uses": 11, "on": "ParticleEmitter" },
+  { "id": "tex-whisp", "name": "whisp", "asset": "rbxassetid://16009841559", "uses": 11, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-e", "name": "e", "asset": "rbxassetid://1084996536", "uses": 11, "on": "ParticleEmitter" },
+  { "id": "tex-sparks", "name": "sparks", "asset": "rbxassetid://11995504618", "uses": 11, "on": "ParticleEmitter" },
+  { "id": "tex-specs-3", "name": "specs", "asset": "rbxassetid://9997556038", "uses": 11, "on": "ParticleEmitter" },
+  { "id": "tex-swirl-2", "name": "swirl", "asset": "rbxassetid://13603608421", "uses": 11, "flipbook": "Grid8x8", "on": "ParticleEmitter" },
+  { "id": "tex-specs-4", "name": "specs", "asset": "rbxassetid://8084996370", "uses": 11, "on": "ParticleEmitter" },
+  { "id": "tex-smok", "name": "smok", "asset": "rbxassetid://15813906492", "uses": 10, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-images-13521398126", "name": "images/13521398126_", "asset": "rbxassetid://106333249010550", "uses": 10, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-images-chargeflipbook", "name": "images/chargeflipbook", "asset": "rbxassetid://14152768329", "uses": 10, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-images-dots-1", "name": "images/dots (1)", "asset": "rbxassetid://122662949386396", "uses": 10, "on": "ParticleEmitter" },
+  { "id": "tex-innerbeam", "name": "innerbeam", "asset": "rbxassetid://11172050895", "uses": 10, "on": "Beam" },
+  { "id": "tex-aura-6", "name": "aura", "asset": "rbxassetid://4770542473", "uses": 10, "on": "ParticleEmitter" },
+  { "id": "tex-bottomstar", "name": "bottomstar", "asset": "rbxassetid://448862775", "uses": 10, "on": "ParticleEmitter" },
+  { "id": "tex-bro", "name": "bro", "asset": "rbxassetid://14407956519", "uses": 10, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-f2c", "name": "f2c", "asset": "rbxassetid://10261810912", "uses": 10, "on": "ParticleEmitter" },
+  { "id": "tex-glo", "name": "glo", "asset": "rbxassetid://13305785116", "uses": 10, "on": "ParticleEmitter" },
+  { "id": "tex-detail-2", "name": "detail", "asset": "rbxassetid://9132627063", "uses": 10, "on": "ParticleEmitter" },
+  { "id": "tex-flames-2", "name": "flames", "asset": "rbxassetid://14524175849", "uses": 10, "on": "ParticleEmitter" },
+  { "id": "tex-crescents", "name": "crescents", "asset": "rbxassetid://12318427204", "uses": 10, "on": "ParticleEmitter" },
+  { "id": "tex-basic-blurry-spec", "name": "basic blurry spec", "asset": "rbxassetid://77024587778878", "uses": 10, "on": "ParticleEmitter" },
+  { "id": "tex-glow-6", "name": "glow", "asset": "rbxassetid://9589703753", "uses": 9, "on": "ParticleEmitter" },
+  { "id": "tex-warp", "name": "warp", "asset": "rbxassetid://13181197865", "uses": 9, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-fire-3", "name": "fire", "asset": "rbxassetid://16105338325", "uses": 9, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-stars", "name": "stars", "asset": "rbxassetid://14006783533", "uses": 9, "on": "ParticleEmitter" },
+  { "id": "tex-images-5", "name": "images/", "asset": "rbxassetid://16877853821", "uses": 9, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-images-15441262724-star", "name": "images/15441262724_star", "asset": "rbxassetid://139970869331432", "uses": 9, "flipbook": "Grid8x8", "on": "ParticleEmitter" },
+  { "id": "tex-images-0056-1", "name": "images/0056 (1)", "asset": "rbxassetid://14242056438", "uses": 9, "on": "ParticleEmitter" },
+  { "id": "tex-images-6", "name": "images/", "asset": "rbxassetid://16015157826", "uses": 9, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-shine", "name": "shine", "asset": "rbxassetid://11975019541", "uses": 9, "on": "ParticleEmitter" },
+  { "id": "tex-steam", "name": "steam", "asset": "rbxassetid://11156590261", "uses": 9, "on": "ParticleEmitter" },
+  { "id": "tex-glow-7", "name": "glow", "asset": "rbxassetid://9973574373", "uses": 9, "on": "ParticleEmitter" },
+  { "id": "tex-smoke-8", "name": "smoke", "asset": "rbxassetid://14595543880", "uses": 9, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-fire-4", "name": "fire", "asset": "rbxassetid://11845281419", "uses": 9, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-sparks-2", "name": "sparks", "asset": "rbxassetid://15526320791", "uses": 9, "on": "ParticleEmitter" },
+  { "id": "tex-ss", "name": "ss", "asset": "rbxassetid://14834478801", "uses": 9, "on": "ParticleEmitter" },
+  { "id": "tex-particle-8", "name": "particle_", "asset": "rbxassetid://11834307371", "uses": 9, "on": "ParticleEmitter" },
+  { "id": "tex-particle-9", "name": "particle_", "asset": "rbxassetid://12667223207", "uses": 9, "on": "ParticleEmitter" },
+  { "id": "tex-shard", "name": "shard", "asset": "rbxassetid://10111094276", "uses": 9, "on": "ParticleEmitter" },
+  { "id": "tex-flash-2", "name": "flash", "asset": "rbxassetid://8048608283", "uses": 9, "on": "ParticleEmitter" },
+  { "id": "tex-wind-4", "name": "wind", "asset": "rbxassetid://10176632695", "uses": 9, "on": "ParticleEmitter" },
+  { "id": "tex-floor-4", "name": "floor", "asset": "rbxassetid://15020647902", "uses": 9, "on": "ParticleEmitter" },
+  { "id": "tex-circle-2", "name": "circle", "asset": "rbxassetid://9572518235", "uses": 9, "on": "ParticleEmitter" },
+  { "id": "tex-rotating", "name": "rotating", "asset": "rbxassetid://9572238730", "uses": 9, "on": "ParticleEmitter" },
+  { "id": "tex-smoke-9", "name": "smoke", "asset": "rbxassetid://9544354287", "uses": 9, "on": "ParticleEmitter" },
+  { "id": "tex-impact", "name": "impact", "asset": "rbxassetid://9572542664", "uses": 9, "on": "ParticleEmitter" },
+  { "id": "tex-circle-3", "name": "circle", "asset": "rbxassetid://27", "uses": 9, "on": "ParticleEmitter" },
+  { "id": "tex-shock", "name": "shock", "asset": "rbxassetid://8512404223", "uses": 9, "on": "ParticleEmitter" },
+  { "id": "tex-bg", "name": "bg", "asset": "rbxassetid://16969300854", "uses": 8, "flipbook": "Grid4x4", "on": "ParticleEmitter" },
+  { "id": "tex-dots", "name": "dots", "asset": "rbxassetid://16718212610", "uses": 8, "flipbook": "Grid4x4", "on": "ParticleEmitter" }
+];
+
+// packages/shared/src/vfx-remix.ts
+var HueName = external_exports.enum(["red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink", "white", "black", "gray"]);
+var CatalogId = external_exports.string().regex(/^[a-z0-9-]+$/, "use an id from the catalog");
+var Multiplier = (max) => external_exports.number().min(0).max(max);
+var LayerMatch = external_exports.string().min(1).max(200);
+var TextureRef = external_exports.string().regex(/^(tex:[a-z0-9_]+|tex-[a-z0-9-]+|rbxassetid:\/\/\d+)$/, 'texture must be "tex:<generated id>", "tex-<library id>" or "rbxassetid://<number>"');
+var LayerEdit = external_exports.object({
+  match: LayerMatch,
+  /** Drop the matched layers (and parts or attachments left empty). */
+  remove: external_exports.boolean().optional(),
+  /** Replace the colour: one colour = solid, several = an even gradient over the particle's life. */
+  color: external_exports.union([Hex, external_exports.array(Hex).min(2).max(6)]).optional(),
+  /** Recolour keeping the layer's light and dark structure (white cores stay white-hot; an all-white layer takes the colour). */
+  tint: Hex.optional(),
+  texture: TextureRef.optional(),
+  /** Multipliers: brightness, amount of particles (Rate and EmitCount), particle size, lifetime. */
+  brightness: Multiplier(10).optional(),
+  density: Multiplier(10).optional(),
+  size: Multiplier(10).optional(),
+  lifetime: Multiplier(10).optional(),
+  /** Added to the transparency curve (0.3 = more see-through), clamped to 0..1. */
+  fade: external_exports.number().min(-1).max(1).optional(),
+  /** Seconds added to this layer's EmitDelay: re-time a burst (shockwave after the flash). */
+  delay: external_exports.number().min(-5).max(10).optional()
+});
+var AddLayers = external_exports.object({
+  /** Catalog entry to take layers from (a vfx, a particle or an aura). */
+  from: CatalogId,
+  /** Only these layers of `from` (default: all). */
+  match: LayerMatch.optional(),
+  /** Auras: body part the added layers go on ("Torso", "Head", "HumanoidRootPart", "Left Arm"...). */
+  at: external_exports.string().max(40).optional(),
+  /** Studs from the effect origin (x right, y up, z back). */
+  offset: external_exports.tuple([external_exports.number(), external_exports.number(), external_exports.number()]).optional(),
+  tint: Hex.optional(),
+  scale: Multiplier(10).optional(),
+  brightness: Multiplier(10).optional(),
+  density: Multiplier(10).optional(),
+  /** Seconds added to every added layer's EmitDelay (sequencing: impact, then the ring). */
+  delay: external_exports.number().min(0).max(10).optional()
+});
+var ModelMotion = external_exports.enum(["rise", "float", "spin", "pulse", "flicker"]);
+var Degrees = external_exports.number().min(-360).max(360);
+var FxModel = external_exports.object({
+  /** What to model, for the agent and the user: shape, parts, proportions, style. */
+  description: external_exports.string().min(3).max(800),
+  /** Studio instance the agent built (a Model, MeshPart or Part), e.g. "ServerStorage.SusanooBody". */
+  path: external_exports.string().max(200).regex(/^[A-Za-z][\w ]*(\.[\w ]+)*$/, 'a Studio path like "ServerStorage.SpiritWarrior"').optional(),
+  /** Auras: body part it follows (default HumanoidRootPart). */
+  at: external_exports.string().max(40).optional(),
+  /** Studs from where it attaches to the bottom centre of the model (x right, y up, z back). */
+  offset: external_exports.tuple([external_exports.number(), external_exports.number(), external_exports.number()]).optional(),
+  /** Degrees around x, y and z, turning the model on its bottom centre, relative to the effect's pivot (catalog effects face different ways: check the capture). */
+  rotation: external_exports.tuple([Degrees, Degrees, Degrees]).optional(),
+  /** Height in studs once installed (a character is about 5). */
+  height: external_exports.number().min(0.2).max(200).optional(),
+  /** Spirit bodies look best in ForceField or Neon; keep leaves the modelled materials. */
+  material: external_exports.enum(["ForceField", "Neon", "Glass", "SmoothPlastic", "keep"]).optional(),
+  color: Hex.optional(),
+  transparency: external_exports.number().min(0).max(1).optional(),
+  /** rise: comes up from below when the effect starts; float: slow bob; spin: turns around; pulse: breathes in glow; flicker: unstable energy. */
+  motion: external_exports.array(ModelMotion).max(4).optional()
+});
+var FxRemix = external_exports.object({
+  /** Marks a remix (a blueprint from scratch has no version 3). */
+  version: external_exports.literal(3),
+  /** Catalog entry the effect starts from. */
+  base: CatalogId,
+  /** Name of the installed template (ReplicatedStorage.AstroBlox.VFX.<name> or ServerStorage.AstroBlox.Auras.<name>). */
+  name: InstanceName,
+  /** Short title in the user's language. */
+  title: external_exports.string().min(1).max(80),
+  description: external_exports.string().max(600).optional(),
+  /** When the game plays it ("on punch hit, at the target"). */
+  trigger: external_exports.string().max(300).optional(),
+  /** Whole effect: recolour every layer to this colour family. */
+  tint: Hex.optional(),
+  /** Whole effect: swap one colour family for another ({from: "orange", to: "#2f7bff"}), the rest stays. */
+  colors: external_exports.array(external_exports.object({ from: external_exports.union([HueName, Hex]), to: Hex })).max(6).optional(),
+  /** Whole effect multipliers. */
+  scale: Multiplier(10).optional(),
+  brightness: Multiplier(10).optional(),
+  density: Multiplier(10).optional(),
+  lifetime: Multiplier(10).optional(),
+  /** burst = plays once at a position; loop = stays on a character or part until stopped. Default: the entry's mode. */
+  mode: external_exports.enum(["burst", "loop"]).optional(),
+  /**
+   * How the game uses it. vfx: a template the game plays with VFXPlayer (Play, PlayForAll, Attach).
+   * aura: every player wears it automatically (ServerStorage.AstroBlox.Auras, chosen per player by
+   * attribute). Default: aura for aura entries, vfx for the rest.
+   */
+  as: external_exports.enum(["vfx", "aura"]).optional(),
+  /** Loops made from a burst (or auras with bursts): seconds between replays. */
+  pulse: external_exports.number().min(0.2).max(30).optional(),
+  /** Camera shake for bursts (studs of offset, seconds). */
+  shake: external_exports.object({ magnitude: external_exports.number().min(0).max(5), duration: external_exports.number().min(0).max(2) }).optional(),
+  layers: external_exports.array(LayerEdit).max(64).optional(),
+  add: external_exports.array(AddLayers).max(6).optional(),
+  /** New sprites to generate (each costs credits). Use only when no catalog or library texture fits: shapes nothing in the catalog has. */
+  textures: external_exports.array(TextureSpec).max(4).optional(),
+  /** 3D bodies the catalog has no shape for, dressed with the catalog layers (see FxModel). */
+  models: external_exports.array(FxModel).max(3).optional(),
+  /** Guidance for the coding agent that wires the effect into the game. */
+  integrationNotes: external_exports.string().max(1500).optional()
+}).superRefine((r, ctx) => {
+  const declared = new Set((r.textures ?? []).map((t) => t.id));
+  const used = /* @__PURE__ */ new Set();
+  (r.layers ?? []).forEach((l, i) => {
+    if (l.texture?.startsWith("tex:")) {
+      const id = l.texture.slice(4);
+      used.add(id);
+      if (!declared.has(id)) ctx.addIssue({ code: "custom", message: `texture "${id}" is not declared in textures`, path: ["layers", i, "texture"] });
+    }
+  });
+  (r.textures ?? []).forEach((t, i) => {
+    if (!used.has(t.id)) ctx.addIssue({ code: "custom", message: `texture "${t.id}" is declared but no layer uses it`, path: ["textures", i, "id"] });
+  });
+});
+function formatLayers(record2, limit = 60) {
+  const { total, layers } = summarizeLayers(record2, limit);
+  const round = (n) => Math.round(n * 100) / 100;
+  const lines = layers.map(
+    (l) => [
+      l.path,
+      l.class,
+      l.colors?.length ? l.colors.join(",") : void 0,
+      l.size ? `size ${round(l.size[0])}-${round(l.size[1])}` : void 0,
+      l.width ? `width ${round(l.width[0])}/${round(l.width[1])}` : void 0,
+      l.lifetime ? `life ${round(l.lifetime[0])}-${round(l.lifetime[1])}s` : void 0,
+      l.emit
+    ].filter(Boolean).join(" \xB7 ")
+  );
+  if (total > layers.length) lines.push(`(${total - layers.length} more layers)`);
+  return lines.join("\n");
+}
+function textureLibraryText(limit = 80) {
+  return [...FX_TEXTURES].sort((a, b) => b.uses - a.uses).slice(0, limit).map((t) => `${t.id} (${t.name}${t.flipbook ? ", flipbook " + t.flipbook : ""})`).join(", ");
+}
+var layerCount = (p) => (p.counts.ParticleEmitter ?? 0) + (p.counts.Beam ?? 0) + (p.counts.Trail ?? 0);
+function remixCandidates(presets, request, limit = 14) {
+  const picked = searchFx(presets, request, { limit });
+  if (picked.length >= 6) return picked;
+  const seen = new Set(picked.map((p) => p.id));
+  const rich = [...presets].sort((a, b) => layerCount(b) - layerCount(a));
+  for (const kind of ["vfx", "aura", "particle"])
+    for (const p of rich.filter((x) => x.kind === kind && !seen.has(x.id)).slice(0, 4)) {
+      picked.push(p);
+      seen.add(p.id);
+    }
+  return picked;
+}
+
 // packages/shared/src/index.ts
 var BlueprintKind = external_exports.enum(["vfx", "gui", "icon"]);
 var AnyGuiBlueprint = external_exports.unknown().transform((value, ctx) => {
@@ -38324,7 +38908,7 @@ function updateNotice(current, latest, client2, platform) {
 }
 
 // packages/mcp/src/cloud.ts
-var VERSION = "1.10.0";
+var VERSION = "1.11.0";
 var DEFAULT_SITE = "https://astroblox.site";
 var home = process.env.ASTROBLOX_HOME || join(homedir(), ".astroblox");
 var envFile = process.env.ASTROBLOX_ENV_FILE || join(home, ".env");
@@ -38600,7 +39184,7 @@ server.registerTool(
 server.registerTool(
   "astroblox_aura_catalog",
   {
-    description: "Consultar e baixar presets gratuitos do cat\xE1logo AstroBlox",
+    description: "Auras do cat\xE1logo como arquivos para o instalador antigo (install-aura-template.luau). Para VFX e auras prefira astroblox_fx_catalog e astroblox_fx_install: remixam qualquer efeito do cat\xE1logo (cor, tamanho, camadas) e instalam direto no Studio.",
     inputSchema: {
       query: external_exports.string().optional(),
       preset: external_exports.string().optional(),
@@ -38628,6 +39212,78 @@ server.registerTool(
       total: rows2.length,
       presets: rows2.slice(offset, offset + limit),
       nextOffset: offset + limit < rows2.length ? offset + limit : null
+    };
+  })
+);
+var fxCache = null;
+async function fxList() {
+  if (fxCache && Date.now() - fxCache.at < 3e5) return fxCache.list;
+  const { presets } = await api("catalog?kind=all&full", void 0, true);
+  fxCache = { at: Date.now(), list: presets };
+  return presets;
+}
+var fxFacts = (p) => ({
+  id: p.id,
+  kind: p.kind,
+  ...p.mount && { mount: p.mount },
+  ...p.mode && { mode: p.mode },
+  description: p.description ?? p.name
+});
+server.registerTool(
+  "astroblox_fx_catalog",
+  {
+    description: "Cat\xE1logo de efeitos prontos do AstroBlox: centenas de VFX (golpes, cortes, impactos, explos\xF5es, raios, portais), auras e part\xEDculas feitos por artistas, j\xE1 animados. Todo VFX ou aura parte daqui: escolha a entrada mais parecida em FORMA e MOVIMENTO (a cor se troca no remix). Com query: as entradas que combinam com o pedido. Com id: as camadas da entrada (caminhos para layers[].match no remix) e a biblioteca de texturas gr\xE1tis (tex-<id>). Depois escreva o remix seguindo astroblox_plan_guide (kind vfx) e instale com astroblox_fx_install.",
+    inputSchema: {
+      query: external_exports.string().max(300).optional().describe('o pedido do usu\xE1rio, em qualquer idioma (ex.: "soco de fogo azul", "aura roxa de raios")'),
+      kind: external_exports.enum(["vfx", "aura", "particle"]).optional().describe("s\xF3 um tipo: vfx (o jogo toca), aura (o personagem veste), particle (uma camada s\xF3)"),
+      id: external_exports.string().regex(/^[a-z0-9-]+$/).optional().describe("id de uma entrada para ver as camadas"),
+      limit: external_exports.number().int().min(1).max(40).default(14)
+    }
+  },
+  tool(async ({ query, kind, id, limit }) => {
+    const list2 = await fxList();
+    if (!list2.length)
+      throw new Friendly("O cat\xE1logo de efeitos ainda n\xE3o tem entradas publicadas. Pe\xE7a com astroblox_create (kind vfx) sem plano.");
+    if (id) {
+      const entry = list2.find((p) => p.id === id);
+      if (!entry) throw new Friendly("Esse efeito n\xE3o est\xE1 no cat\xE1logo publicado: " + id + ". Busque com query.");
+      const response = await fetch(endpoint("catalog/" + id + ".json?stream=1"), {
+        headers: { "User-Agent": "astroblox-plugin/" + VERSION + " (" + client + ")" },
+        signal: AbortSignal.timeout(3e4)
+      });
+      if (!response.ok) throw new Friendly("Efeito indispon\xEDvel no cat\xE1logo no momento.");
+      const record2 = await response.json();
+      return {
+        ...fxFacts(entry),
+        layers: formatLayers(record2, 120),
+        textures: textureLibraryText(150),
+        next: "Escreva o remix (version 3) com este id como base, usando os caminhos de layers em layers[].match, e instale com astroblox_fx_install."
+      };
+    }
+    const pool = kind ? list2.filter((p) => p.kind === kind) : list2;
+    const rows2 = query ? remixCandidates(pool, query, limit) : pool.slice(0, limit);
+    return {
+      total: pool.length,
+      entries: rows2.map(fxFacts),
+      next: "Veja as camadas das 1 a 3 melhores com astroblox_fx_catalog (id) antes de escrever o remix (regras e schema em astroblox_plan_guide, kind vfx)."
+    };
+  })
+);
+server.registerTool(
+  "astroblox_fx_install",
+  {
+    description: "Instala no Roblox Studio um remix de efeito do cat\xE1logo, de gra\xE7a. O site confere o remix e devolve luau: rode com execute_luau do Roblox Studio MCP (datamodel_type Edit); o Studio baixa o m\xF3dulo e os efeitos do site AstroBlox. VFX v\xE3o para ReplicatedStorage.AstroBlox.VFX (o jogo toca com VFXPlayer, veja usage); auras para ServerStorage.AstroBlox.Auras (todo jogador veste). Remix que pede imagens novas (textures) vai por astroblox_create (kind vfx, plan): s\xF3 essas imagens s\xE3o cobradas. Corpos 3D que o cat\xE1logo n\xE3o tem (models: guerreiro espiritual gigante, asas, drag\xE3o) VOC\xCA modela antes (Blender ou pe\xE7as/MeshParts no Studio), deixa no Studio e passa o caminho em models[].path; o instalador veste o modelo com as camadas do cat\xE1logo e d\xE1 o movimento.",
+    inputSchema: {
+      remix: external_exports.record(external_exports.string(), external_exports.unknown()).describe("o remix (version 3), escrito seguindo astroblox_plan_guide kind vfx"),
+      preview: external_exports.boolean().default(false).describe("depois de instalar, mostrar o efeito na frente da c\xE2mera para conferir com screen_capture (o luau de preview limpa depois)"),
+      assets: external_exports.record(external_exports.string(), external_exports.string()).optional().describe("ids no Roblox de imagens j\xE1 geradas e enviadas, por id de textura (tex:<id> no remix)")
+    }
+  },
+  tool(async ({ remix, preview, assets }) => {
+    const r = await api("fx/install", { remix, preview, ...assets && { assets } }, true);
+    return {
+      ...r,
+      next: (r.models?.some((m) => !m.modelled) ? "H\xE1 corpos 3D ainda sem modelo (models[].from): modele cada um, coloque nesse caminho (ou passe path no remix) e instale de novo. " : "") + "Rode luau com execute_luau (datamodel_type Edit) no Studio do usu\xE1rio e confira o resultado: " + (preview ? "o efeito aparece na frente da c\xE2mera para um screen_capture; depois rode Fx.clearPreview() como no fim de preview." : "para olhar, rode preview com execute_luau e fa\xE7a screen_capture.") + " Mostre ao usu\xE1rio onde ficou (installPath) e como usar no jogo (usage). Se o Studio recusar o acesso ao site, pe\xE7a para liberar o dom\xEDnio do AstroBlox nas permiss\xF5es HTTP do Studio MCP."
     };
   })
 );
@@ -38664,7 +39320,7 @@ async function uploadReference(file2) {
 server.registerTool(
   "astroblox_create",
   {
-    description: 'Abrir um preset gratuito ou calcular o or\xE7amento de VFX, modelo 3D (refer\xEAncia 2D + GLB texturizado), interface (GUI), anima\xE7\xE3o R15, efeitos sonoros (sfx), m\xFAsica (music) ou thumbnails (thumb: capas 16:9 e \xEDcone da p\xE1gina do jogo). Para thumb: antes capture 1-4 prints do jogo no Studio com o avatar posado e mande em screenshots, porque a arte nasce deles. Sempre que puder, escreva o plano com astroblox_plan_guide e envie em plan. Mostre ao usu\xE1rio a message ("Vai gastar at\xE9 X cr\xE9ditos") e o breakdown, pergunte se pode gerar e s\xF3 chame astroblox_confirm depois de um sim. Nunca cite nomes de modelos ou fornecedores de IA ao usu\xE1rio. Para interface (gui): analise o jogo antes (astroblox_plan_guide com kind gui traz os passos e o analisador Luau), escreva o plano vers\xE3o 2 e envie tamb\xE9m gameProfile.',
+    description: 'VFX e auras: comece por astroblox_fx_catalog e instale o remix com astroblox_fx_install (gr\xE1tis); aqui s\xF3 quando o remix pede imagens novas (kind vfx com o remix em plan) ou para a IA do AstroBlox escolher e montar o efeito (kind vfx sem plan). Tamb\xE9m abre um preset gratuito ou calcula o or\xE7amento de VFX, modelo 3D (refer\xEAncia 2D + GLB texturizado), interface (GUI), anima\xE7\xE3o R15, efeitos sonoros (sfx), m\xFAsica (music) ou thumbnails (thumb: capas 16:9 e \xEDcone da p\xE1gina do jogo). Para thumb: antes capture 1-4 prints do jogo no Studio com o avatar posado e mande em screenshots, porque a arte nasce deles. Sempre que puder, escreva o plano com astroblox_plan_guide e envie em plan. Mostre ao usu\xE1rio a message ("Vai gastar at\xE9 X cr\xE9ditos") e o breakdown, pergunte se pode gerar e s\xF3 chame astroblox_confirm depois de um sim. Nunca cite nomes de modelos ou fornecedores de IA ao usu\xE1rio. Para interface (gui): analise o jogo antes (astroblox_plan_guide com kind gui traz os passos e o analisador Luau), escreva o plano vers\xE3o 2 e envie tamb\xE9m gameProfile.',
     inputSchema: {
       request: external_exports.string().min(3).max(2e3),
       kind: external_exports.enum(["vfx", "model", "gui", "anim", "sfx", "music", "thumb", "3d", "model3d"]).default("vfx").describe(
@@ -38705,7 +39361,7 @@ server.registerTool(
     }
   },
   tool(async ({ request, kind, plan, quality, referenceImage, reviewReference, duration: duration3, loop, count, seconds, instrumental, format, variations, thumbStyle, title, screenshots, gameStyle, audience, kit, gameProfile, preset, auraMode, gameContext, targetStyle, meshes, images }) => {
-    if (kind === "vfx" && !plan && (preset || auraMode === "preset" || auraMode !== "generate" && /\bauras?\b/i.test(request))) {
+    if (kind === "vfx" && !plan && (preset || auraMode === "preset")) {
       const entries = await list();
       if (!entries.length && !preset)
         throw new Friendly("O cat\xE1logo ainda n\xE3o tem presets publicados. Use auraMode generate.");
@@ -38770,6 +39426,7 @@ server.registerTool(
         units.meshOwn && { item: "Modelo 3D da sua imagem", units: units.meshOwn, credits: units.meshOwn * unitPrice.meshOwn },
         units.meshFlash && { item: "Modelo 3D leve para jogo", units: units.meshFlash, credits: units.meshFlash * unitPrice.meshFlash },
         units.gui && { item: "Montagem da interface (kit, componentes, anima\xE7\xF5es e efeitos)", units: units.gui, credits: units.gui * unitPrice.gui },
+        units.remix && { item: "Montagem do VFX a partir do cat\xE1logo", units: units.remix, credits: units.remix * unitPrice.remix },
         units.sfx && { item: "Efeitos sonoros (at\xE9)", units: units.sfx, credits: units.sfx * unitPrice.sfx },
         units.music && { item: "M\xFAsicas, 2 vers\xF5es cada (at\xE9)", units: units.music, credits: units.music * unitPrice.music },
         units.thumb && { item: "Capas e \xEDcones pintados (at\xE9)", units: units.thumb, credits: units.thumb * unitPrice.thumb },
